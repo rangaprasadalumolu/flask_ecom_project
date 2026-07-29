@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>
+
+{% block title %}
+
+Admin Panel
+
+{% endblock %}
+
+</title>
+
+<link
+href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+rel="stylesheet">
+
+<style>
+
+*{
+
+margin:0;
+
+padding:0;
+
+box-sizing:border-box;
+
+}
+
+body{
+
+font-family:'Poppins',sans-serif;
+
+min-height:100vh;
+
+display:flex;
+
+flex-direction:column;
+
+background:
+
+radial-gradient(circle at top left,
+rgba(124,58,237,.45),
+transparent 35%),
+
+radial-gradient(circle at bottom right,
+rgba(59,130,246,.45),
+transparent 35%),
+
+linear-gradient(
+135deg,
+#0f172a,
+#1e293b,
+#312e81);
+
+background-attachment:fixed;
+
+overflow-x:hidden;
+
+}
+
+header{
+
+height:75px;
+
+display:flex;
+
+justify-content:space-between;
+
+align-items:center;
+
+padding:0 40px;
+
+background:rgba(255,255,255,.08);
+
+backdrop-filter:blur(18px);
+
+border-bottom:1px solid rgba(255,255,255,.12);
+
+}
+
+.logo{
+
+font-size:28px;
+
+font-weight:bold;
+
+color:white;
+
+}
+
+.logo span{
+
+color:#60a5fa;
+
+}
+
+.nav-right{
+
+display:flex;
+
+gap:15px;
+
+align-items:center;
+
+}
+
+.nav-btn{
+
+padding:11px 22px;
+
+border:none;
+
+border-radius:50px;
+
+cursor:pointer;
+
+font-size:15px;
+
+font-weight:600;
+
+color:white;
+
+transition:.3s;
+
+}
+
+.add{
+
+background:linear-gradient(
+135deg,
+#22c55e,
+#16a34a);
+
+}
+
+.logout{
+
+background:linear-gradient(
+135deg,
+#ef4444,
+#dc2626);
+
+}
+
+.nav-btn:hover{
+
+transform:translateY(-4px);
+
+box-shadow:0 12px 28px rgba(0,0,0,.35);
+
+}
+
+main{
+
+flex:1;
+
+padding:35px;
+
+}
+
+footer{
+
+background:rgba(255,255,255,.08);
+
+backdrop-filter:blur(15px);
+
+color:white;
+
+text-align:center;
+
+padding:18px;
+
+border-top:1px solid rgba(255,255,255,.12);
+
+}
+
+@media(max-width:768px){
+
+header{
+
+padding:15px 20px;
+
+flex-direction:column;
+
+height:auto;
+
+gap:15px;
+
+}
+
+.nav-right{
+
+width:100%;
+
+justify-content:center;
+
+flex-wrap:wrap;
+
+}
+
+main{
+
+padding:20px;
+
+}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<div class="logo">
+
+Ecom<span>.in</span>
+
+</div>
+
+<div class="nav-right">
+
+<form
+action="{{ url_for('add_details_form') }}"
+method="get">
+
+<button
+class="nav-btn add">
+
+➕ Add Product
+
+</button>
+
+</form>
+
+<a href="{{ url_for('logout') }}" class="nav-btn logout">
+    🚪 Logout
+</a>
+
+</div>
+
+</header>
+
+<main>
+
+{% block content %}
+
+{% endblock %}
+
+</main>
+
+<footer>
+
+© 2026 Ecom.in | Admin Panel
+
+</footer>
+
+</body>
+
+</html>

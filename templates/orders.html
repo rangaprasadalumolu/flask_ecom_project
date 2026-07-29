@@ -1,0 +1,264 @@
+{% extends "user_base.html" %}
+
+{% block title %}My Orders{% endblock %}
+
+{% block content %}
+
+<style>
+
+.page{
+    max-width:1100px;
+    margin:auto;
+    padding:40px 20px;
+}
+
+.title{
+    color:white;
+    text-align:center;
+    margin-bottom:30px;
+    font-size:34px;
+}
+
+.order-card{
+    background:rgba(255,255,255,.10);
+    backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:18px;
+    padding:25px;
+    margin-bottom:20px;
+    color:white;
+    box-shadow:0 15px 35px rgba(0,0,0,.25);
+}
+
+.order-card h3{
+    color:#60a5fa;
+    margin-bottom:20px;
+}
+
+.order-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:18px;
+}
+
+.label{
+    color:#cbd5e1;
+    font-size:14px;
+    margin-bottom:5px;
+}
+
+.value{
+    font-size:17px;
+    font-weight:bold;
+}
+
+.status{
+    display:inline-block;
+    padding:8px 18px;
+    border-radius:30px;
+    font-size:14px;
+    font-weight:bold;
+    color:white;
+}
+
+.placed{
+    background:#2563eb;
+}
+
+.cancelled{
+    background:#dc2626;
+}
+
+.confirmed{
+    background:#16a34a;
+}
+
+.shipped{
+    background:#f59e0b;
+}
+
+.delivered{
+    background:#059669;
+}
+
+.btn{
+    display:inline-block;
+    margin-top:25px;
+    padding:12px 28px;
+    border-radius:30px;
+    text-decoration:none;
+    color:white;
+    font-weight:bold;
+    transition:.3s;
+}
+
+.cancel-btn{
+    background:#dc2626;
+}
+
+.cancel-btn:hover{
+    background:#b91c1c;
+}
+
+.disabled-btn{
+    background:#6b7280;
+    cursor:not-allowed;
+}
+
+.empty{
+    background:rgba(255,255,255,.10);
+    padding:50px;
+    border-radius:20px;
+    text-align:center;
+    color:white;
+}
+
+.shop-btn{
+    display:inline-block;
+    margin-top:20px;
+    padding:14px 28px;
+    border-radius:40px;
+    text-decoration:none;
+    background:linear-gradient(135deg,#2563eb,#7c3aed);
+    color:white;
+    font-weight:bold;
+}
+
+.shop-btn:hover{
+    transform:translateY(-3px);
+}
+
+</style>
+
+<div class="page">
+
+<h1 class="title">📦 My Orders</h1>
+
+{% if orders %}
+
+{% for order in orders %}
+
+<div class="order-card">
+
+<h3>Order ID : {{ order[0] }}</h3>
+
+<div class="order-grid">
+
+<div>
+<div class="label">Product</div>
+<div class="value">{{ order[1] }}</div>
+</div>
+
+<div>
+<div class="label">Quantity</div>
+<div class="value">{{ order[2] }}</div>
+</div>
+
+<div>
+<div class="label">Price</div>
+<div class="value">₹{{ "%.2f"|format(order[3]) }}</div>
+</div>
+
+<div>
+<div class="label">Payment ID</div>
+<div class="value">{{ order[4] }}</div>
+</div>
+
+<div>
+
+<div class="label">Status</div>
+
+{% if order[5] == "Placed" %}
+
+<span class="status placed">
+📦 Placed
+</span>
+
+{% elif order[5] == "Cancelled" %}
+
+<span class="status cancelled">
+❌ Cancelled
+</span>
+
+{% elif order[5] == "Confirmed" %}
+
+<span class="status confirmed">
+✅ Confirmed
+</span>
+
+{% elif order[5] == "Shipped" %}
+
+<span class="status shipped">
+🚚 Shipped
+</span>
+
+{% elif order[5] == "Delivered" %}
+
+<span class="status delivered">
+🎉 Delivered
+</span>
+
+{% endif %}
+
+</div>
+
+</div>
+
+<div>
+
+{% if order[5] == "Placed" %}
+
+<a
+href="{{ url_for('cancel_order', order_id=order[0]) }}"
+class="btn cancel-btn"
+onclick="return confirm('Are you sure you want to cancel this order?');">
+
+Cancel Order
+
+</a>
+
+{% elif order[5] == "Cancelled" %}
+
+<button class="btn disabled-btn" disabled>
+
+Order Cancelled
+
+</button>
+
+{% else %}
+
+<button class="btn disabled-btn" disabled>
+
+Cannot Cancel
+
+</button>
+
+{% endif %}
+
+</div>
+
+</div>
+
+{% endfor %}
+
+{% else %}
+
+<div class="empty">
+
+<h2>No Orders Yet</h2>
+
+<p>Start shopping to see your orders here.</p>
+
+<a href="{{ url_for('user_dashboard') }}" class="shop-btn">
+
+Continue Shopping
+
+</a>
+
+</div>
+
+{% endif %}
+
+</div>
+
+{% endblock %}

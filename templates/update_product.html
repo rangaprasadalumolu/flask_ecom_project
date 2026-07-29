@@ -1,0 +1,889 @@
+{% extends "admin_base.html" %}
+
+{% block title %}
+Update Product
+{% endblock %}
+
+{% block content %}
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+
+    background:
+    radial-gradient(circle at top left,#6d28d9 0%,transparent 35%),
+    radial-gradient(circle at bottom right,#2563eb 0%,transparent 35%),
+    linear-gradient(135deg,#0f172a,#1e3a8a);
+
+    min-height:100vh;
+
+}
+
+.update-container{
+
+    max-width:1450px;
+
+    margin:35px auto;
+
+    padding:25px;
+
+}
+
+.glass-card{
+
+    background:rgba(255,255,255,.08);
+
+    backdrop-filter:blur(22px);
+
+    border:1px solid rgba(255,255,255,.15);
+
+    border-radius:30px;
+
+    overflow:hidden;
+
+    box-shadow:0 25px 60px rgba(0,0,0,.40);
+
+}
+
+.main-grid{
+
+    display:grid;
+
+    grid-template-columns:430px 1fr;
+
+    gap:35px;
+
+    padding:35px;
+
+}
+
+.left-panel{
+
+    display:flex;
+
+    flex-direction:column;
+
+    gap:25px;
+
+}
+
+.right-panel{
+
+    display:flex;
+
+    flex-direction:column;
+
+}
+
+.product-preview{
+
+    background:rgba(255,255,255,.08);
+
+    border-radius:25px;
+
+    padding:20px;
+
+    text-align:center;
+
+    border:1px solid rgba(255,255,255,.12);
+
+}
+
+.product-preview img{
+
+    width:100%;
+
+    height:360px;
+
+    object-fit:contain;
+
+}
+
+.thumbnail-grid{
+
+    display:grid;
+
+    grid-template-columns:repeat(4,1fr);
+
+    gap:12px;
+
+}
+
+.thumbnail{
+
+    background:rgba(255,255,255,.08);
+
+    border-radius:15px;
+
+    overflow:hidden;
+
+    border:2px solid transparent;
+
+    cursor:pointer;
+
+    transition:.3s;
+
+}
+
+.thumbnail:hover{
+
+    border-color:#60a5fa;
+
+}
+
+.thumbnail img{
+
+    width:100%;
+
+    height:90px;
+
+    object-fit:cover;
+
+}
+
+.info-card{
+
+    background:rgba(255,255,255,.08);
+
+    border-radius:20px;
+
+    padding:22px;
+
+    border:1px solid rgba(255,255,255,.12);
+
+}
+
+.info-card table{
+
+    width:100%;
+
+    color:white;
+
+    border-collapse:collapse;
+
+}
+
+.info-card td{
+
+    padding:12px 0;
+
+    border-bottom:1px solid rgba(255,255,255,.08);
+
+}
+
+.page-title{
+
+    color:white;
+
+    font-size:42px;
+
+    margin-bottom:8px;
+
+}
+
+.subtitle{
+
+    color:#cbd5e1;
+
+    margin-bottom:35px;
+
+    font-size:17px;
+
+}
+
+.form-grid{
+
+    display:grid;
+
+    grid-template-columns:1fr 1fr;
+
+    gap:22px;
+
+}
+
+.full{
+
+    grid-column:1/3;
+
+}
+
+@media(max-width:1000px){
+
+.main-grid{
+
+grid-template-columns:1fr;
+
+}
+
+.form-grid{
+
+grid-template-columns:1fr;
+
+}
+
+.full{
+
+grid-column:auto;
+
+}
+
+}
+
+</style>
+
+<div class="update-container">
+
+<div class="glass-card">
+
+<div class="main-grid">
+
+<div class="left-panel">
+    <div class="product-preview">
+
+{% if images %}
+
+<img
+id="mainImage"
+src="{{ url_for('static', filename='images/' + product.product_id + '/' + images[0]) }}"
+alt="{{ product.product }}">
+
+{% else %}
+
+<img
+src="{{ url_for('static', filename='images/default.png') }}"
+alt="No Image">
+
+{% endif %}
+
+</div>
+
+<div class="thumbnail-grid">
+
+{% for img in images %}
+
+<div
+class="thumbnail"
+onclick="changeImage('{{ url_for('static', filename='images/' + product.product_id + '/' + img) }}')">
+
+<img
+src="{{ url_for('static', filename='images/' + product.product_id + '/' + img) }}"
+alt="Product Image">
+
+</div>
+
+{% endfor %}
+
+</div>
+
+<div class="info-card">
+
+<table>
+
+<tr>
+
+<td><strong>📦 Product ID</strong></td>
+
+<td>{{ product.product_id }}</td>
+
+</tr>
+
+<tr>
+
+<td><strong>🏷 Category</strong></td>
+
+<td>{{ product.category }}</td>
+
+</tr>
+
+<tr>
+
+<td><strong>📦 Stock</strong></td>
+
+<td>{{ product.quantity }}</td>
+
+</tr>
+
+<tr>
+
+<td><strong>💰 Price</strong></td>
+
+<td>₹ {{ product.price }}</td>
+
+</tr>
+
+<tr>
+
+<td><strong>📅 Added On</strong></td>
+
+<td>{{ product.product_date }}</td>
+
+</tr>
+
+</table>
+
+</div>
+
+</div>
+
+<div class="right-panel">
+
+<h1 class="page-title">
+
+Update Product
+
+</h1>
+
+<p class="subtitle">
+
+Edit your product information and upload new images.
+
+</p>
+
+<form
+
+action="{{ url_for('update_product_form', product_id=product.product_id) }}"
+
+method="POST"
+
+enctype="multipart/form-data">
+
+<div class="form-grid">
+    <div class="input-group">
+
+<label>
+
+📦 Product Name
+
+</label>
+
+<input
+type="text"
+name="name"
+value="{{ product.product }}"
+required>
+
+</div>
+
+<div class="input-group">
+
+<label>
+
+🏷 Category
+
+</label>
+
+<input
+type="text"
+name="category"
+value="{{ product.category }}"
+required>
+
+</div>
+
+<div class="input-group">
+
+<label>
+
+💰 Price (₹)
+
+</label>
+
+<input
+type="number"
+step="0.01"
+name="price"
+value="{{ product.price }}"
+required>
+
+</div>
+
+<div class="input-group">
+
+<label>
+
+📦 Available Quantity
+
+</label>
+
+<input
+type="number"
+name="quantity"
+value="{{ product.quantity }}"
+required>
+
+</div>
+
+<div class="input-group full">
+
+<label>
+
+📝 Product Description
+
+</label>
+
+<textarea
+name="details"
+rows="7"
+required>{{ product.product_details }}</textarea>
+
+</div>
+
+<style>
+
+.input-group{
+
+    display:flex;
+
+    flex-direction:column;
+
+}
+
+.input-group label{
+
+    color:white;
+
+    margin-bottom:10px;
+
+    font-size:15px;
+
+    font-weight:600;
+
+}
+
+.input-group input,
+
+.input-group textarea{
+
+    width:100%;
+
+    padding:16px 18px;
+
+    border-radius:15px;
+
+    border:1px solid rgba(255,255,255,.15);
+
+    background:rgba(255,255,255,.08);
+
+    color:white;
+
+    font-size:16px;
+
+    outline:none;
+
+    transition:.35s;
+
+}
+
+.input-group input:focus,
+
+.input-group textarea:focus{
+
+    border-color:#60a5fa;
+
+    background:rgba(255,255,255,.12);
+
+    box-shadow:0 0 18px rgba(96,165,250,.30);
+
+}
+
+.input-group textarea{
+
+    resize:vertical;
+
+    min-height:170px;
+
+}
+
+</style>
+<div class="input-group full">
+
+<label>
+
+🖼 Existing Images
+
+</label>
+
+<div class="existing-images">
+
+{% if images %}
+
+{% for img in images %}
+
+<div class="image-card">
+
+<img
+src="{{ url_for('static', filename='images/' + product.product_id + '/' + img) }}"
+alt="Product Image">
+
+<label class="delete-label">
+
+<input
+type="checkbox"
+name="delete_images"
+value="{{ img }}">
+
+Delete
+
+</label>
+
+</div>
+
+{% endfor %}
+
+{% else %}
+
+<p style="color:#cbd5e1;">
+No images available.
+</p>
+
+{% endif %}
+
+</div>
+
+</div>
+
+<div class="input-group full">
+
+<label>
+
+📤 Upload New Images
+
+</label>
+
+<div class="upload-box">
+
+<div class="upload-icon">
+
+📸
+
+</div>
+
+<h3>
+
+Drag & Drop Images
+
+</h3>
+
+<p>
+
+or click below to choose multiple images
+
+</p>
+
+<input
+type="file"
+id="new_images"
+name="new_images"
+multiple
+accept=".jpg,.jpeg,.png,.webp">
+
+<div id="file-count">
+
+No new images selected
+
+</div>
+
+</div>
+
+</div>
+
+<style>
+
+.existing-images{
+
+    display:grid;
+
+    grid-template-columns:repeat(auto-fill,minmax(140px,1fr));
+
+    gap:18px;
+
+}
+
+.image-card{
+
+    background:rgba(255,255,255,.08);
+
+    border:1px solid rgba(255,255,255,.12);
+
+    border-radius:18px;
+
+    padding:12px;
+
+    text-align:center;
+
+    transition:.3s;
+
+}
+
+.image-card:hover{
+
+    transform:translateY(-5px);
+
+    border-color:#60a5fa;
+
+}
+
+.image-card img{
+
+    width:100%;
+
+    height:120px;
+
+    object-fit:cover;
+
+    border-radius:12px;
+
+}
+
+.delete-label{
+
+    display:block;
+
+    margin-top:12px;
+
+    color:#f8fafc;
+
+    font-size:14px;
+
+}
+
+.upload-box{
+
+    background:rgba(255,255,255,.06);
+
+    border:2px dashed rgba(96,165,250,.45);
+
+    border-radius:22px;
+
+    padding:40px;
+
+    text-align:center;
+
+    color:white;
+
+    transition:.35s;
+
+}
+
+.upload-box:hover{
+
+    background:rgba(96,165,250,.08);
+
+    border-color:#60a5fa;
+
+}
+
+.upload-icon{
+
+    font-size:60px;
+
+    margin-bottom:15px;
+
+}
+
+.upload-box h3{
+
+    margin-bottom:10px;
+
+}
+
+.upload-box p{
+
+    color:#cbd5e1;
+
+    margin-bottom:18px;
+
+}
+
+.upload-box input{
+
+    color:white;
+
+}
+
+#file-count{
+
+    margin-top:18px;
+
+    color:#86efac;
+
+    font-weight:bold;
+
+}
+
+</style>
+<div class="full">
+
+<div class="button-group">
+
+<button type="submit" class="btn-update">
+
+💾 Update Product
+
+</button>
+
+<a href="{{ url_for('admin_dashboard') }}" class="btn-cancel">
+
+← Back to Dashboard
+
+</a>
+
+</div>
+
+</div>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+</div>
+
+<style>
+
+.button-group{
+
+    display:flex;
+
+    gap:20px;
+
+    margin-top:35px;
+
+    flex-wrap:wrap;
+
+}
+
+.btn-update{
+
+    padding:16px 45px;
+
+    border:none;
+
+    border-radius:14px;
+
+    font-size:17px;
+
+    font-weight:600;
+
+    cursor:pointer;
+
+    color:white;
+
+    background:linear-gradient(135deg,#2563eb,#7c3aed);
+
+    transition:.3s;
+
+    box-shadow:0 12px 30px rgba(37,99,235,.35);
+
+}
+
+.btn-update:hover{
+
+    transform:translateY(-3px);
+
+    box-shadow:0 18px 40px rgba(37,99,235,.45);
+
+}
+
+.btn-cancel{
+
+    padding:16px 40px;
+
+    border-radius:14px;
+
+    text-decoration:none;
+
+    color:white;
+
+    font-size:17px;
+
+    font-weight:600;
+
+    background:rgba(255,255,255,.08);
+
+    border:1px solid rgba(255,255,255,.15);
+
+    transition:.3s;
+
+}
+
+.btn-cancel:hover{
+
+    background:rgba(255,255,255,.15);
+
+    transform:translateY(-3px);
+
+}
+
+@media(max-width:768px){
+
+    .button-group{
+
+        flex-direction:column;
+
+    }
+
+    .btn-update,
+
+    .btn-cancel{
+
+        width:100%;
+
+        text-align:center;
+
+    }
+
+}
+
+</style>
+
+<script>
+
+function changeImage(imagePath){
+
+    document.getElementById("mainImage").src=imagePath;
+
+}
+
+const input=document.getElementById("new_images");
+
+const counter=document.getElementById("file-count");
+
+if(input){
+
+    input.addEventListener("change",function(){
+
+        if(this.files.length===0){
+
+            counter.innerHTML="No new images selected";
+
+        }
+
+        else if(this.files.length===1){
+
+            counter.innerHTML="1 image selected";
+
+        }
+
+        else{
+
+            counter.innerHTML=this.files.length+" images selected";
+
+        }
+
+    });
+
+}
+
+</script>
+
+{% endblock %}

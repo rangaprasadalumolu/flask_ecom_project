@@ -1,0 +1,637 @@
+{% extends "admin_base.html" %}
+
+{% block title %}
+Add Product
+{% endblock %}
+
+{% block content %}
+
+<style>
+
+.page-wrapper{
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    min-height:90vh;
+
+    padding:40px 20px;
+
+}
+
+.form-card{
+
+    width:100%;
+
+    max-width:900px;
+
+    background:rgba(15,23,42,.65);
+
+    backdrop-filter:blur(28px);
+
+    border:1px solid rgba(255,255,255,.12);
+
+    border-radius:30px;
+
+    padding:45px;
+
+    box-shadow:
+        0 30px 60px rgba(0,0,0,.45),
+        inset 0 1px 0 rgba(255,255,255,.05);
+
+    animation:fadeUp .7s ease;
+
+}
+
+@keyframes fadeUp{
+
+from{
+
+opacity:0;
+
+transform:translateY(35px);
+
+}
+
+to{
+
+opacity:1;
+
+transform:translateY(0);
+
+}
+
+}
+
+.form-title{
+
+    color:white;
+
+    font-size:40px;
+
+    text-align:center;
+
+    margin-bottom:10px;
+
+}
+
+.subtitle{
+
+    color:#cbd5e1;
+
+    text-align:center;
+
+    margin-bottom:40px;
+
+    font-size:17px;
+
+}
+
+.form-grid{
+
+    display:grid;
+
+    grid-template-columns:1fr 1fr;
+
+    gap:25px;
+
+}
+
+.full-width{
+
+    grid-column:1/3;
+
+}
+
+.input-group{
+
+    display:flex;
+
+    flex-direction:column;
+
+}
+
+.input-group label{
+
+    color:white;
+
+    font-weight:600;
+
+    margin-bottom:10px;
+
+    letter-spacing:.3px;
+
+}
+
+.input-group input,
+
+.input-group textarea{
+
+    width:100%;
+
+    padding:16px;
+
+    border-radius:14px;
+
+    border:1px solid rgba(255,255,255,.15);
+
+    background:rgba(255,255,255,.08);
+
+    color:white;
+
+    font-size:16px;
+
+    transition:.35s;
+
+}
+
+.input-group input::placeholder,
+
+.input-group textarea::placeholder{
+
+    color:#cbd5e1;
+
+}
+
+.input-group input:focus,
+
+.input-group textarea:focus{
+
+    outline:none;
+
+    border-color:#60a5fa;
+
+    background:rgba(255,255,255,.12);
+
+    box-shadow:0 0 18px rgba(96,165,250,.35);
+
+}
+
+textarea{
+
+    resize:vertical;
+
+    min-height:150px;
+
+}
+
+.file-upload{
+
+    border:2px dashed rgba(96,165,250,.45);
+
+    border-radius:20px;
+
+    background:rgba(255,255,255,.05);
+
+    padding:40px;
+
+    text-align:center;
+
+    transition:.35s;
+
+    color:white;
+
+}
+
+.file-upload:hover{
+
+    border-color:#60a5fa;
+
+    background:rgba(96,165,250,.10);
+
+}
+
+.file-upload input{
+
+    margin-top:18px;
+
+}
+
+#file-count{
+
+    margin-top:15px;
+
+    color:#86efac;
+
+    font-weight:bold;
+
+}
+
+.action-buttons{
+
+    display:flex;
+
+    gap:20px;
+
+    margin-top:35px;
+
+}
+
+.submit-btn{
+
+    flex:1;
+
+    padding:17px;
+
+    border:none;
+
+    border-radius:50px;
+
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+
+    color:white;
+
+    font-size:18px;
+
+    font-weight:bold;
+
+    cursor:pointer;
+
+    transition:.35s;
+
+}
+
+.submit-btn:hover{
+
+    transform:translateY(-4px);
+
+    box-shadow:0 15px 35px rgba(34,197,94,.35);
+
+}
+
+.back-btn{
+
+    flex:1;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    text-decoration:none;
+
+    border-radius:50px;
+
+    background:linear-gradient(135deg,#2563eb,#4f46e5);
+
+    color:white;
+
+    font-size:18px;
+
+    font-weight:bold;
+
+    transition:.35s;
+
+}
+
+.back-btn:hover{
+
+    transform:translateY(-4px);
+
+    box-shadow:0 15px 35px rgba(37,99,235,.35);
+
+}
+
+@media(max-width:768px){
+
+.form-card{
+
+padding:25px;
+
+}
+
+.form-grid{
+
+grid-template-columns:1fr;
+
+}
+
+.full-width{
+
+grid-column:auto;
+
+}
+
+.action-buttons{
+
+flex-direction:column;
+
+}
+
+}
+
+</style>
+
+<div class="page-wrapper">
+
+<div class="form-card">
+
+<h1 class="form-title">
+
+📦 Add New Product
+
+</h1>
+
+<p class="subtitle">
+
+Create a premium product for your Ecom.in Store
+
+</p>
+
+<form
+
+action="{{ url_for('add_details_form') }}"
+
+method="POST"
+
+enctype="multipart/form-data">
+
+<div class="form-grid">
+    <div class="input-group">
+
+<label>
+
+🏷 Product Name
+
+</label>
+
+<input
+
+type="text"
+
+name="name"
+
+placeholder="Example: Apple iPhone 16 Pro"
+
+required>
+
+</div>
+
+<div class="input-group">
+
+<label>
+
+💰 Price (₹)
+
+</label>
+
+<input
+
+type="number"
+
+name="price"
+
+placeholder="Enter product price"
+
+required>
+
+</div>
+
+<div class="input-group">
+
+<label>
+
+📂 Category
+
+</label>
+
+<input
+
+type="text"
+
+name="category"
+
+placeholder="Electronics, Fashion, Books..."
+
+required>
+
+</div>
+
+<div class="input-group">
+
+<label>
+
+📦 Available Quantity
+
+</label>
+
+<input
+
+type="number"
+
+name="quantity"
+
+min="1"
+
+placeholder="Available stock"
+
+required>
+
+</div>
+
+<div class="input-group full-width">
+
+<label>
+
+📝 Product Description
+
+</label>
+
+<textarea
+
+name="details"
+
+placeholder="Write a detailed description about the product, features, specifications, warranty, etc."
+
+required></textarea>
+
+</div>
+
+<div class="input-group full-width">
+
+<label>
+
+🖼 Upload Product Images
+
+</label>
+
+<div class="file-upload">
+
+<div style="font-size:60px;margin-bottom:10px;">
+
+📷
+
+</div>
+
+<h3 style="color:white;margin-bottom:10px;">
+
+Drag & Drop Images
+
+</h3>
+
+<p style="color:#cbd5e1;margin-bottom:20px;">
+
+or click below to select multiple images
+
+</p>
+
+<input
+
+type="file"
+
+id="images"
+
+name="images[]"
+
+accept=".jpg,.jpeg,.png,.webp"
+
+multiple
+
+required>
+
+<div id="file-count">
+
+No files selected
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+<div class="action-buttons">
+
+<button
+
+type="submit"
+
+class="submit-btn">
+
+➕ Add Product
+
+</button>
+
+<a
+
+href="{{ url_for('admin_dashboard') }}"
+
+class="back-btn">
+
+⬅ Back to Dashboard
+
+</a>
+
+</div>
+
+</form>
+
+</div>
+
+</div>
+
+<script>
+
+const imageInput=document.getElementById("images");
+
+const fileCount=document.getElementById("file-count");
+
+imageInput.addEventListener("change",function(){
+
+    if(this.files.length===0){
+
+        fileCount.innerHTML="No files selected";
+
+        return;
+
+    }
+
+    if(this.files.length===1){
+
+        fileCount.innerHTML="📷 1 image selected";
+
+    }
+
+    else{
+
+        fileCount.innerHTML="📷 "+this.files.length+" images selected";
+
+    }
+
+    const oldPreview=document.getElementById("preview-container");
+
+    if(oldPreview){
+
+        oldPreview.remove();
+
+    }
+
+    const preview=document.createElement("div");
+
+    preview.id="preview-container";
+
+    preview.style.display="grid";
+
+    preview.style.gridTemplateColumns="repeat(auto-fill,minmax(120px,1fr))";
+
+    preview.style.gap="15px";
+
+    preview.style.marginTop="25px";
+
+    Array.from(this.files).forEach(function(file){
+
+        if(!file.type.startsWith("image/")){
+
+            return;
+
+        }
+
+        const reader=new FileReader();
+
+        reader.onload=function(e){
+
+            const box=document.createElement("div");
+
+            box.style.background="rgba(255,255,255,.08)";
+
+            box.style.borderRadius="15px";
+
+            box.style.padding="10px";
+
+            box.style.textAlign="center";
+
+            box.style.border="1px solid rgba(255,255,255,.10)";
+
+            const img=document.createElement("img");
+
+            img.src=e.target.result;
+
+            img.style.width="100%";
+
+            img.style.height="120px";
+
+            img.style.objectFit="cover";
+
+            img.style.borderRadius="10px";
+
+            box.appendChild(img);
+
+            preview.appendChild(box);
+
+        };
+
+        reader.readAsDataURL(file);
+
+    });
+
+    document.querySelector(".file-upload").appendChild(preview);
+
+});
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,462 @@
+{% extends "user_base.html" %}
+
+{% block title %}
+
+User Dashboard
+
+{% endblock %}
+
+{% block content %}
+
+<style>
+
+.welcome-section{
+
+    background:rgba(255,255,255,.08);
+
+    backdrop-filter:blur(18px);
+
+    border:1px solid rgba(255,255,255,.12);
+
+    border-radius:25px;
+
+    padding:35px;
+
+    margin-bottom:30px;
+
+    box-shadow:0 15px 35px rgba(0,0,0,.25);
+
+}
+
+.welcome-section h1{
+
+    color:white;
+
+    font-size:38px;
+
+    margin-bottom:12px;
+
+}
+
+.welcome-section p{
+
+    color:#dbeafe;
+
+    font-size:17px;
+
+    line-height:1.7;
+
+}
+
+.search-box{
+
+    margin-top:25px;
+
+    display:grid;
+
+    grid-template-columns:2fr 1fr auto;
+
+    gap:15px;
+
+}
+
+.search-box input{
+
+    padding:15px;
+
+    border:none;
+
+    outline:none;
+
+    border-radius:12px;
+
+    font-size:16px;
+
+}
+
+.search-box select{
+
+    padding:15px;
+
+    border:none;
+
+    outline:none;
+
+    border-radius:12px;
+
+    font-size:16px;
+
+}
+
+.search-btn{
+
+    border:none;
+
+    border-radius:12px;
+
+    cursor:pointer;
+
+    color:white;
+
+    font-size:16px;
+
+    font-weight:bold;
+
+    background:linear-gradient(
+        135deg,
+        #2563eb,
+        #1d4ed8
+    );
+
+    transition:.3s;
+
+}
+
+.search-btn:hover{
+
+    transform:translateY(-3px);
+
+}
+
+.product-grid{
+
+    display:grid;
+
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+
+    gap:28px;
+
+}
+.card{
+
+    background:rgba(255,255,255,.10);
+
+    backdrop-filter:blur(18px);
+
+    border:1px solid rgba(255,255,255,.12);
+
+    border-radius:22px;
+
+    overflow:hidden;
+
+    transition:.35s;
+
+    box-shadow:0 18px 40px rgba(0,0,0,.28);
+
+}
+
+.card:hover{
+
+    transform:translateY(-10px);
+
+    box-shadow:0 25px 45px rgba(0,0,0,.35);
+
+}
+
+.card a{
+
+    text-decoration:none;
+
+    color:white;
+
+}
+
+.image-box{
+
+    height:260px;
+
+    background:white;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    overflow:hidden;
+
+    padding:15px;
+
+}
+
+.image-box img{
+
+    max-width:100%;
+
+    max-height:100%;
+
+    object-fit:contain;
+
+    transition:.4s;
+
+}
+
+.card:hover img{
+
+    transform:scale(1.08);
+
+}
+
+.product-details{
+
+    padding:20px;
+
+}
+
+.product-details h3{
+
+    font-size:22px;
+
+    margin-bottom:10px;
+
+    color:white;
+
+}
+
+.price{
+
+    color:#22c55e;
+
+    font-size:24px;
+
+    font-weight:bold;
+
+    margin-bottom:10px;
+
+}
+
+.category{
+
+    color:#d1d5db;
+
+    margin-bottom:20px;
+
+}
+
+.view-btn{
+
+    width:100%;
+
+    padding:12px;
+
+    border:none;
+
+    border-radius:12px;
+
+    background:linear-gradient(
+        135deg,
+        #2563eb,
+        #1d4ed8
+    );
+
+    color:white;
+
+    font-size:15px;
+
+    font-weight:600;
+
+    cursor:pointer;
+
+    transition:.3s;
+
+}
+
+.view-btn:hover{
+
+    transform:translateY(-3px);
+
+}
+
+.empty-products{
+
+    background:rgba(255,255,255,.08);
+
+    backdrop-filter:blur(18px);
+
+    border:1px solid rgba(255,255,255,.12);
+
+    border-radius:22px;
+
+    padding:70px;
+
+    text-align:center;
+
+    color:white;
+
+}
+
+.empty-products h2{
+
+    font-size:34px;
+
+    margin-bottom:15px;
+
+}
+
+.empty-products p{
+
+    color:#d1d5db;
+
+    font-size:17px;
+
+}
+
+@media(max-width:900px){
+
+.search-box{
+
+grid-template-columns:1fr;
+
+}
+
+}
+
+</style>
+
+<div class="welcome-section">
+
+<h1>
+
+Welcome {{ name }} 👋
+
+</h1>
+
+<p>
+
+Explore our latest products, discover great deals, and enjoy a secure shopping experience.
+
+</p>
+
+<form method="GET" class="search-box">
+
+<input
+type="text"
+name="search"
+placeholder="Search products..."
+value="{{ request.args.get('search','') }}">
+
+<select name="category">
+
+    <option value="">All Categories</option>
+
+    {% for category in categories %}
+
+    <option
+        value="{{ category }}"
+        {% if request.args.get('category') == category %}
+            selected
+        {% endif %}>
+
+        {{ category }}
+
+    </option>
+
+    {% endfor %}
+
+</select>
+
+<button
+type="submit"
+class="search-btn">
+
+🔍 Search
+
+</button>
+
+</form>
+
+</div>
+
+{% if products %}
+
+<div class="product-grid">
+
+{% for p in products %}
+
+<div class="card">
+
+<a href="{{ url_for('product_page', product_id=p.product_id) }}">
+
+<div class="image-box">
+
+<img
+src="{{ url_for('static', filename=p.image) }}"
+alt="{{ p.product }}">
+
+</div>
+
+<div class="product-details">
+
+<h3>
+
+{{ p.product }}
+
+</h3>
+
+<div class="price">
+
+₹ {{ "%.2f"|format(p.price) }}
+
+</div>
+
+<div class="category">
+
+📦 {{ p.category }}
+
+</div>
+
+{% if p.quantity > 0 %}
+
+<div style="color:#22c55e;margin-bottom:15px;">
+
+● In Stock
+
+</div>
+
+{% else %}
+
+<div style="color:#ef4444;margin-bottom:15px;">
+
+● Out of Stock
+
+</div>
+
+{% endif %}
+
+<button class="view-btn">
+
+View Product →
+
+</button>
+
+</div>
+
+</a>
+
+</div>
+{% endfor %}
+
+</div>
+
+{% else %}
+
+<div class="empty-products">
+
+    <h2>
+
+        🛍 No Products Available
+
+    </h2>
+
+    <p>
+
+        We couldn't find any products matching your search.
+        Please try another keyword or check back later.
+
+    </p>
+
+</div>
+
+{% endif %}
+
+{% endblock %}

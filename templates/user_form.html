@@ -1,0 +1,398 @@
+{% extends "welcome.html" %}
+
+{% block title %}User Login{% endblock %}
+
+{% block content %}
+
+<style>
+
+.login-wrapper{
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:75vh;
+
+}
+
+.login-card{
+
+    width:100%;
+    max-width:430px;
+
+    background:rgba(255,255,255,.10);
+
+    backdrop-filter:blur(20px);
+
+    border:1px solid rgba(255,255,255,.15);
+
+    border-radius:25px;
+
+    padding:40px;
+
+    box-shadow:0 20px 45px rgba(0,0,0,.35);
+
+    animation:fadeUp .7s ease;
+
+}
+
+@keyframes fadeUp{
+
+from{
+
+opacity:0;
+transform:translateY(30px);
+
+}
+
+to{
+
+opacity:1;
+transform:translateY(0);
+
+}
+
+}
+
+.login-card h2{
+
+    color:white;
+
+    text-align:center;
+
+    margin-bottom:30px;
+
+    font-size:32px;
+
+}
+
+.input-group{
+
+    margin-bottom:20px;
+
+}
+
+.input-group label{
+
+    display:block;
+
+    color:white;
+
+    font-weight:600;
+
+    margin-bottom:8px;
+
+}
+
+.input-group input{
+
+    width:100%;
+
+    padding:14px;
+
+    border:none;
+
+    outline:none;
+
+    border-radius:12px;
+
+    font-size:15px;
+
+}
+
+.password-box{
+
+    position:relative;
+
+}
+
+.password-box input{
+
+    padding-right:55px;
+
+}
+
+.toggle-password{
+
+    position:absolute;
+
+    right:15px;
+
+    top:50%;
+
+    transform:translateY(-50%);
+
+    cursor:pointer;
+
+    color:#555;
+
+    user-select:none;
+
+}
+
+.login-btn{
+
+    width:100%;
+
+    padding:15px;
+
+    border:none;
+
+    border-radius:50px;
+
+    cursor:pointer;
+
+    font-size:16px;
+
+    font-weight:bold;
+
+    color:white;
+
+    background:linear-gradient(135deg,#16a34a,#22c55e);
+
+    transition:.35s;
+
+}
+
+.login-btn:hover{
+
+    transform:translateY(-3px);
+
+    box-shadow:0 12px 25px rgba(0,0,0,.35);
+
+}
+
+.divider{
+
+    display:flex;
+
+    align-items:center;
+
+    margin:25px 0;
+
+    color:white;
+
+    font-size:14px;
+
+}
+
+.divider::before,
+.divider::after{
+
+    content:"";
+
+    flex:1;
+
+    height:1px;
+
+    background:rgba(255,255,255,.3);
+
+}
+
+.divider span{
+
+    margin:0 12px;
+
+}
+
+.signup-btn{
+
+    width:100%;
+
+    padding:14px;
+
+    border:none;
+
+    border-radius:50px;
+
+    cursor:pointer;
+
+    font-size:15px;
+
+    font-weight:600;
+
+    color:white;
+
+    background:linear-gradient(135deg,#7c3aed,#4f46e5);
+
+    transition:.35s;
+
+}
+
+.signup-btn:hover{
+
+    transform:translateY(-3px);
+
+}
+
+.error{
+
+    color:#fecaca;
+
+    text-align:center;
+
+    margin-bottom:18px;
+
+    font-weight:600;
+
+}
+
+.success{
+
+    color:#86efac;
+
+    text-align:center;
+
+    margin-bottom:18px;
+
+    font-weight:600;
+
+}
+
+</style>
+
+<div class="login-wrapper">
+
+<div class="login-card">
+
+<h2>
+
+👤 User Login
+
+</h2>
+
+{% if msg %}
+
+<div class="error">
+
+{{ msg }}
+
+</div>
+
+{% endif %}
+
+{% if msg1 %}
+
+<div class="success">
+
+{{ msg1 }}
+
+</div>
+
+{% endif %}
+
+<form action="{{ url_for('user_login') }}" method="post">
+
+<div class="input-group">
+
+<label>
+
+User Name
+
+</label>
+
+<input
+
+type="text"
+
+name="user_name"
+
+placeholder="Enter your username"
+
+required>
+
+</div>
+
+<div class="input-group">
+
+<label>
+
+Password
+
+</label>
+
+<div class="password-box">
+
+<input
+
+type="password"
+
+id="password"
+
+name="user_password"
+
+placeholder="Enter your password"
+
+required>
+
+<span
+
+class="toggle-password"
+
+onclick="togglePassword()">
+
+👁️
+
+</span>
+
+</div>
+
+</div>
+
+<button
+
+type="submit"
+
+class="login-btn">
+
+Login
+
+</button>
+
+</form>
+
+<div class="divider">
+
+<span>OR</span>
+
+</div>
+
+<form action="{{ url_for('user_register') }}" method="get">
+
+<button
+
+type="submit"
+
+class="signup-btn">
+
+Create New Account
+
+</button>
+
+</form>
+
+</div>
+
+</div>
+
+<script>
+
+function togglePassword(){
+
+const password=document.getElementById("password");
+
+if(password.type==="password"){
+
+password.type="text";
+
+}else{
+
+password.type="password";
+
+}
+
+}
+
+</script>
+
+{% endblock %}

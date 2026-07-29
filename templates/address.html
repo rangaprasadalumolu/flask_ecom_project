@@ -1,0 +1,339 @@
+{% extends "user_base.html" %}
+
+{% block title %}Delivery Address{% endblock %}
+
+{% block content %}
+
+<style>
+
+.checkout-wrapper{
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    min-height:82vh;
+
+}
+
+.checkout-card{
+
+    width:100%;
+
+    max-width:650px;
+
+    background:rgba(255,255,255,.10);
+
+    backdrop-filter:blur(20px);
+
+    border:1px solid rgba(255,255,255,.15);
+
+    border-radius:25px;
+
+    padding:40px;
+
+    box-shadow:0 20px 45px rgba(0,0,0,.35);
+
+    animation:fadeUp .6s ease;
+
+}
+
+@keyframes fadeUp{
+
+from{
+
+opacity:0;
+transform:translateY(25px);
+
+}
+
+to{
+
+opacity:1;
+transform:translateY(0);
+
+}
+
+}
+
+.checkout-card h2{
+
+    color:white;
+
+    text-align:center;
+
+    margin-bottom:30px;
+
+    font-size:32px;
+
+}
+
+.form-grid{
+
+    display:grid;
+
+    grid-template-columns:1fr 1fr;
+
+    gap:18px;
+
+}
+
+.input-group{
+
+    display:flex;
+
+    flex-direction:column;
+
+}
+
+.full-width{
+
+    grid-column:1/3;
+
+}
+
+.input-group label{
+
+    color:white;
+
+    margin-bottom:8px;
+
+    font-weight:600;
+
+}
+
+.input-group input,
+.input-group textarea{
+
+    width:100%;
+
+    padding:14px;
+
+    border:none;
+
+    outline:none;
+
+    border-radius:12px;
+
+    font-size:15px;
+
+}
+
+.input-group textarea{
+
+    min-height:120px;
+
+    resize:vertical;
+
+}
+
+.checkout-btn{
+
+    width:100%;
+
+    margin-top:25px;
+
+    padding:16px;
+
+    border:none;
+
+    border-radius:50px;
+
+    font-size:17px;
+
+    font-weight:bold;
+
+    color:white;
+
+    cursor:pointer;
+
+    background:linear-gradient(135deg,#16a34a,#15803d);
+
+    transition:.35s;
+
+}
+
+.checkout-btn:hover{
+
+    transform:translateY(-3px);
+
+    box-shadow:0 15px 30px rgba(0,0,0,.35);
+
+}
+
+.back-btn{
+
+    display:inline-block;
+
+    margin-top:20px;
+
+    text-decoration:none;
+
+    color:white;
+
+    background:linear-gradient(135deg,#2563eb,#4f46e5);
+
+    padding:12px 25px;
+
+    border-radius:40px;
+
+    transition:.3s;
+
+}
+
+.back-btn:hover{
+
+    transform:translateY(-3px);
+
+}
+
+@media(max-width:700px){
+
+.form-grid{
+
+grid-template-columns:1fr;
+
+}
+
+.full-width{
+
+grid-column:auto;
+
+}
+
+.checkout-card{
+
+padding:25px;
+
+}
+
+.checkout-card h2{
+
+font-size:28px;
+
+}
+
+}
+
+</style>
+
+<div class="checkout-wrapper">
+
+<div class="checkout-card">
+
+<h2>
+
+📍 Delivery Address
+
+</h2>
+
+<form method="POST">
+
+<div class="form-grid">
+
+<div class="input-group">
+
+<label>
+
+Full Name
+
+</label>
+
+<input
+type="text"
+name="name"
+placeholder="Enter your full name"
+required>
+
+</div>
+
+<div class="input-group">
+
+<label>
+
+Phone Number
+
+</label>
+
+<input
+type="tel"
+name="phone"
+placeholder="Enter your phone number"
+required>
+
+</div>
+
+<div class="input-group full-width">
+
+<label>
+
+Delivery Address
+
+</label>
+
+<textarea
+name="address"
+placeholder="House No., Street, Area..."
+required></textarea>
+
+</div>
+
+<div class="input-group">
+
+<label>
+
+City
+
+</label>
+
+<input
+type="text"
+name="city"
+placeholder="Enter your city"
+required>
+
+</div>
+
+<div class="input-group">
+
+<label>
+
+Pincode
+
+</label>
+
+<input
+type="text"
+name="pincode"
+placeholder="Enter pincode"
+required>
+
+</div>
+
+</div>
+
+<button
+type="submit"
+class="checkout-btn">
+
+🚚 Continue to Checkout
+
+</button>
+
+</form>
+
+<a
+href="{{ url_for('view_cart') }}"
+class="back-btn">
+
+⬅ Back to Cart
+
+</a>
+
+</div>
+
+</div>
+
+{% endblock %}
