@@ -1,6 +1,5 @@
+.env
+ecom/
 __pycache__/
 *.pyc
-.env
 instance/
-venv/
-ecom/

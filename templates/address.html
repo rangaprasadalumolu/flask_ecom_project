@@ -1,338 +1,498 @@
 {% extends "user_base.html" %}
 
-{% block title %}Delivery Address{% endblock %}
+{% block title %}Delivery Address | Ecom.in{% endblock %}
 
 {% block content %}
 
 <style>
 
-.checkout-wrapper{
-
-    display:flex;
-
-    justify-content:center;
-
-    align-items:center;
-
-    min-height:82vh;
-
-}
-
-.checkout-card{
-
-    width:100%;
-
-    max-width:650px;
-
-    background:rgba(255,255,255,.10);
-
-    backdrop-filter:blur(20px);
-
-    border:1px solid rgba(255,255,255,.15);
-
-    border-radius:25px;
-
-    padding:40px;
-
-    box-shadow:0 20px 45px rgba(0,0,0,.35);
-
-    animation:fadeUp .6s ease;
-
-}
-
-@keyframes fadeUp{
-
-from{
-
-opacity:0;
-transform:translateY(25px);
-
-}
-
-to{
-
-opacity:1;
-transform:translateY(0);
-
-}
-
-}
-
-.checkout-card h2{
-
-    color:white;
-
-    text-align:center;
-
-    margin-bottom:30px;
-
-    font-size:32px;
-
-}
-
-.form-grid{
-
-    display:grid;
-
-    grid-template-columns:1fr 1fr;
-
-    gap:18px;
-
-}
-
-.input-group{
-
-    display:flex;
-
-    flex-direction:column;
-
-}
-
-.full-width{
-
-    grid-column:1/3;
-
-}
-
-.input-group label{
-
-    color:white;
-
-    margin-bottom:8px;
-
-    font-weight:600;
-
-}
-
-.input-group input,
-.input-group textarea{
-
-    width:100%;
-
-    padding:14px;
-
-    border:none;
-
-    outline:none;
-
-    border-radius:12px;
-
-    font-size:15px;
-
-}
-
-.input-group textarea{
-
-    min-height:120px;
-
-    resize:vertical;
-
-}
-
-.checkout-btn{
-
-    width:100%;
-
-    margin-top:25px;
-
-    padding:16px;
-
-    border:none;
-
-    border-radius:50px;
-
-    font-size:17px;
-
-    font-weight:bold;
-
-    color:white;
-
-    cursor:pointer;
-
-    background:linear-gradient(135deg,#16a34a,#15803d);
-
-    transition:.35s;
-
-}
-
-.checkout-btn:hover{
-
-    transform:translateY(-3px);
-
-    box-shadow:0 15px 30px rgba(0,0,0,.35);
-
-}
-
-.back-btn{
-
-    display:inline-block;
-
-    margin-top:20px;
-
-    text-decoration:none;
-
-    color:white;
-
-    background:linear-gradient(135deg,#2563eb,#4f46e5);
-
-    padding:12px 25px;
-
-    border-radius:40px;
-
-    transition:.3s;
-
-}
-
-.back-btn:hover{
-
-    transform:translateY(-3px);
-
-}
-
-@media(max-width:700px){
-
-.form-grid{
-
-grid-template-columns:1fr;
-
-}
-
-.full-width{
-
-grid-column:auto;
-
-}
-
-.checkout-card{
-
-padding:25px;
-
-}
-
-.checkout-card h2{
-
-font-size:28px;
-
-}
-
-}
+    /* Main Page */
+
+    .address-page {
+        min-height: 82vh;
+        padding: 45px 18px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .address-container {
+        width: 100%;
+        max-width: 950px;
+        display: grid;
+        grid-template-columns: 0.85fr 1.15fr;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #17263a;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Left Information Panel */
+
+    .address-info {
+        padding: 45px 32px;
+        color: #ffffff;
+        background: #203148;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        border-right: 1px solid rgba(255, 255, 255, 0.10);
+    }
+
+    .address-icon {
+        width: 65px;
+        height: 65px;
+        border-radius: 10px;
+        background: rgba(214, 173, 101, 0.15);
+        border: 1px solid rgba(214, 173, 101, 0.25);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 30px;
+        margin-bottom: 25px;
+    }
+
+    .address-info h2 {
+        color: #ffffff;
+        font-size: 27px;
+        font-weight: 700;
+        line-height: 1.4;
+        margin-bottom: 15px;
+    }
+
+    .address-info p {
+        color: #b8c5d6;
+        line-height: 1.8;
+        font-size: 13px;
+    }
+
+    /* Delivery Benefits */
+
+    .delivery-benefits {
+        margin-top: 30px;
+        display: grid;
+        gap: 19px;
+    }
+
+    .delivery-benefits div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #e8edf5;
+        font-size: 12px;
+    }
+
+    .benefit-icon {
+        color: #d6ad65;
+        font-size: 18px;
+    }
+
+    /* Right Form Panel */
+
+    .address-form-area {
+        padding: 42px;
+        color: #ffffff;
+    }
+
+    .form-heading {
+        margin-bottom: 28px;
+    }
+
+    .form-heading h3 {
+        color: #ffffff;
+        font-size: 25px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    .form-heading p {
+        color: #aab8ca;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    /* Form Grid */
+
+    .address-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 19px;
+    }
+
+    .address-field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .address-field.full {
+        grid-column: 1 / -1;
+    }
+
+    .address-field label {
+        color: #e8edf5;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .address-field input,
+    .address-field textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 13px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 6px;
+        outline: none;
+        background: #203148;
+        color: #ffffff;
+        font-size: 13px;
+        transition: 0.3s;
+    }
+
+    .address-field input::placeholder,
+    .address-field textarea::placeholder {
+        color: #8292a8;
+    }
+
+    .address-field input:focus,
+    .address-field textarea:focus {
+        border-color: #d6ad65;
+        background: #263951;
+        box-shadow: 0 0 0 3px rgba(214, 173, 101, 0.12);
+    }
+
+    .address-field textarea {
+        min-height: 105px;
+        resize: vertical;
+    }
+
+    /* Continue Button */
+
+    .address-submit {
+        width: 100%;
+        margin-top: 25px;
+        padding: 14px;
+        border: 1px solid #d6ad65;
+        border-radius: 6px;
+        background: #d6ad65;
+        color: #17263a;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .address-submit:hover {
+        background: #e8c783;
+    }
+
+    /* Back Button */
+
+    .address-back {
+        display: inline-block;
+        margin-top: 20px;
+        color: #c2cddd;
+        text-decoration: none;
+        font-size: 12px;
+        transition: 0.3s;
+    }
+
+    .address-back:hover {
+        color: #e4c17f;
+    }
+
+    /* Error Message */
+
+    .address-error {
+        background: rgba(220, 70, 70, 0.12);
+        color: #ff9994;
+        border: 1px solid rgba(220, 70, 70, 0.30);
+        padding: 12px 14px;
+        border-radius: 6px;
+        font-size: 12px;
+        margin-bottom: 20px;
+    }
+
+    /* Responsive Design */
+
+    @media (max-width: 750px) {
+
+        .address-container {
+            grid-template-columns: 1fr;
+        }
+
+        .address-info {
+            padding: 30px;
+            border-right: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+        }
+
+        .address-info h2 {
+            font-size: 24px;
+        }
+
+        .delivery-benefits {
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .address-form-area {
+            padding: 30px;
+        }
+
+    }
+
+    @media (max-width: 480px) {
+
+        .address-page {
+            padding: 20px 10px;
+        }
+
+        .address-info {
+            padding: 25px 20px;
+        }
+
+        .address-form-area {
+            padding: 25px 20px;
+        }
+
+        .address-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .address-field.full {
+            grid-column: auto;
+        }
+
+        .delivery-benefits {
+            grid-template-columns: 1fr;
+        }
+
+        .form-heading h3 {
+            font-size: 22px;
+        }
+
+    }
 
 </style>
 
-<div class="checkout-wrapper">
 
-<div class="checkout-card">
+<div class="address-page">
 
-<h2>
+    <div class="address-container">
 
-📍 Delivery Address
+        <!-- Left Information Panel -->
 
-</h2>
+        <div class="address-info">
 
-<form method="POST">
+            <div class="address-icon">
+                📍
+            </div>
 
-<div class="form-grid">
+            <h2>
+                Where should we deliver?
+            </h2>
 
-<div class="input-group">
+            <p>
+                Just one more step! Add your delivery details
+                and get your favourite products delivered
+                right to your doorstep.
+            </p>
 
-<label>
+            <div class="delivery-benefits">
 
-Full Name
+                <div>
+                    <span class="benefit-icon">🚚</span>
+                    <span>Convenient home delivery</span>
+                </div>
 
-</label>
+                <div>
+                    <span class="benefit-icon">🔒</span>
+                    <span>Secure checkout process</span>
+                </div>
 
-<input
-type="text"
-name="name"
-placeholder="Enter your full name"
-required>
+                <div>
+                    <span class="benefit-icon">📦</span>
+                    <span>Order tracking and updates</span>
+                </div>
 
-</div>
+            </div>
 
-<div class="input-group">
+        </div>
 
-<label>
 
-Phone Number
+        <!-- Right Address Form -->
 
-</label>
+        <div class="address-form-area">
 
-<input
-type="tel"
-name="phone"
-placeholder="Enter your phone number"
-required>
+            <div class="form-heading">
 
-</div>
+                <h3>
+                    Delivery Details
+                </h3>
 
-<div class="input-group full-width">
+                <p>
+                    Please enter your complete delivery information.
+                </p>
 
-<label>
+            </div>
 
-Delivery Address
 
-</label>
+            <!-- Error Message -->
 
-<textarea
-name="address"
-placeholder="House No., Street, Area..."
-required></textarea>
+            {% if msg %}
 
-</div>
+            <div class="address-error" role="alert">
+                {{ msg }}
+            </div>
 
-<div class="input-group">
+            {% endif %}
 
-<label>
 
-City
+            <form method="POST">
 
-</label>
+                <input
+                    type="hidden"
+                    name="product_id"
+                    value="{{ request.args.get('product_id', '') }}"
+                >
 
-<input
-type="text"
-name="city"
-placeholder="Enter your city"
-required>
 
-</div>
+                <div class="address-grid">
 
-<div class="input-group">
+                    <!-- Full Name -->
 
-<label>
+                    <div class="address-field">
 
-Pincode
+                        <label for="name">
+                            Full Name
+                        </label>
 
-</label>
+                        <input
+                            type="text"
+                            id="name"
+                            name="name"
+                            placeholder="Enter your full name"
+                            value="{{ session.get('address', {}).get('name', '') }}"
+                            autocomplete="name"
+                            required
+                        >
 
-<input
-type="text"
-name="pincode"
-placeholder="Enter pincode"
-required>
+                    </div>
 
-</div>
 
-</div>
+                    <!-- Phone Number -->
 
-<button
-type="submit"
-class="checkout-btn">
+                    <div class="address-field">
 
-🚚 Continue to Checkout
+                        <label for="phone">
+                            Phone Number
+                        </label>
 
-</button>
+                        <input
+                            type="tel"
+                            id="phone"
+                            name="phone"
+                            placeholder="Enter phone number"
+                            value="{{ session.get('address', {}).get('phone', '') }}"
+                            autocomplete="tel"
+                            pattern="[0-9]{10}"
+                            maxlength="10"
+                            inputmode="numeric"
+                            required
+                        >
 
-</form>
+                    </div>
 
-<a
-href="{{ url_for('view_cart') }}"
-class="back-btn">
 
-⬅ Back to Cart
+                    <!-- Complete Address -->
 
-</a>
+                    <div class="address-field full">
 
-</div>
+                        <label for="address">
+                            House No. / Street / Area
+                        </label>
+
+                        <textarea
+                            id="address"
+                            name="address"
+                            placeholder="Enter your complete house number, street and area"
+                            autocomplete="street-address"
+                            required
+                        >{{ session.get('address', {}).get('address', '') }}</textarea>
+
+                    </div>
+
+
+                    <!-- City -->
+
+                    <div class="address-field">
+
+                        <label for="city">
+                            City
+                        </label>
+
+                        <input
+                            type="text"
+                            id="city"
+                            name="city"
+                            placeholder="Enter your city"
+                            value="{{ session.get('address', {}).get('city', '') }}"
+                            autocomplete="address-level2"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- PIN Code -->
+
+                    <div class="address-field">
+
+                        <label for="pincode">
+                            PIN Code
+                        </label>
+
+                        <input
+                            type="text"
+                            id="pincode"
+                            name="pincode"
+                            placeholder="6-digit PIN code"
+                            value="{{ session.get('address', {}).get('pincode', '') }}"
+                            pattern="[0-9]{6}"
+                            maxlength="6"
+                            inputmode="numeric"
+                            autocomplete="postal-code"
+                            required
+                        >
+
+                    </div>
+
+                </div>
+
+
+                <!-- Continue to Payment -->
+
+                <button type="submit" class="address-submit">
+                    Continue to Payment &nbsp; →
+                </button>
+
+            </form>
+
+
+            <!-- Back to Cart -->
+
+            <a
+                href="{{ url_for('view_cart') }}"
+                class="address-back"
+            >
+                ← Back to Shopping Cart
+            </a>
+
+        </div>
+
+    </div>
 
 </div>
 

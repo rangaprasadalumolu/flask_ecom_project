@@ -1,440 +1,415 @@
-{% extends "user_base.html" %}
 
-{% block title %}
-Checkout
-{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-{% block content %}
-<style>
+    <title>Secure Checkout | Ecom.in</title>
 
-.payment-page{
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
-    display:grid;
-
-    grid-template-columns:1fr 1fr;
-
-    gap:30px;
-
-    align-items:start;
-
-}
-
-.order-card,
-.payment-card{
-
-    background:rgba(255,255,255,.10);
-
-    backdrop-filter:blur(20px);
-
-    border:1px solid rgba(255,255,255,.15);
-
-    border-radius:25px;
-
-    padding:35px;
-
-    box-shadow:0 20px 45px rgba(0,0,0,.35);
-
-}
-
-.card-title{
-
-    color:white;
-
-    font-size:30px;
-
-    margin-bottom:25px;
-
-}
-
-.info-row{
-
-    display:flex;
-
-    justify-content:space-between;
-
-    margin-bottom:18px;
-
-    padding-bottom:12px;
-
-    border-bottom:1px solid rgba(255,255,255,.15);
-
-}
-
-.info-label{
-
-    color:#bfdbfe;
-
-    font-weight:600;
-
-}
-
-.info-value{
-
-    color:white;
-
-    font-weight:600;
-
-    text-align:right;
-
-}
-
-.amount-box{
-
-    margin-top:30px;
-
-    padding:20px;
-
-    border-radius:18px;
-
-    background:linear-gradient(135deg,#16a34a,#15803d);
-
-    text-align:center;
-
-}
-
-.amount-title{
-
-    color:white;
-
-    font-size:18px;
-
-    margin-bottom:10px;
-
-}
-
-.amount{
-
-    color:white;
-
-    font-size:42px;
-
-    font-weight:bold;
-
-}
-
-.secure-box{
-
-    margin-top:25px;
-
-    padding:18px;
-
-    border-radius:15px;
-
-    background:rgba(255,255,255,.08);
-
-    color:#dbeafe;
-
-    line-height:1.7;
-
-}
-
-.payment-card{
-
-    text-align:center;
-
-}
-
-.payment-icon{
-
-    font-size:70px;
-
-    margin-bottom:15px;
-
-}
-
-.payment-card h2{
-
-    color:white;
-
-    margin-bottom:15px;
-
-}
-
-.payment-card p{
-
-    color:#dbeafe;
-
-    margin-bottom:30px;
-
-}
-
-.pay-btn{
-
-    width:100%;
-
-    padding:18px;
-
-    border:none;
-
-    border-radius:50px;
-
-    cursor:pointer;
-
-    color:white;
-
-    font-size:18px;
-
-    font-weight:bold;
-
-    background:linear-gradient(135deg,#2563eb,#4f46e5);
-
-    transition:.35s;
-
-}
-
-.pay-btn:hover{
-
-    transform:translateY(-4px);
-
-    box-shadow:0 15px 30px rgba(0,0,0,.35);
-
-}
-
-.back-btn{
-
-    display:block;
-
-    text-decoration:none;
-
-    margin-top:18px;
-
-    padding:15px;
-
-    border-radius:50px;
-
-    text-align:center;
-
-    color:white;
-
-    font-weight:bold;
-
-    background:linear-gradient(135deg,#64748b,#475569);
-
-    transition:.35s;
-
-}
-
-.back-btn:hover{
-
-    transform:translateY(-3px);
-
-}
-
-@media(max-width:900px){
-
-.payment-page{
-
-grid-template-columns:1fr;
-
-}
-
-}
-
-</style>
-
-<div class="payment-page">
-
-<div class="order-card">
-
-<h2 class="card-title">
-
-📦 Order Summary
-
-</h2>
-
-<div class="info-row">
-
-<div class="info-label">
-
-Customer
-
-</div>
-
-<div class="info-value">
-
-{{ name }}
-
-</div>
-
-</div>
-
-<div class="info-row">
-
-<div class="info-label">
-
-Email
-
-</div>
-
-<div class="info-value">
-
-{{ user_email }}
-
-</div>
-
-</div>
-
-<div class="amount-box">
-
-<div class="amount-title">
-
-Total Amount
-
-</div>
-
-<div class="amount">
-
-₹{{ amount // 100 }}
-
-</div>
-
-</div>
-
-<div class="secure-box">
-
-✅ SSL Encrypted Payment
-
-<br><br>
-
-🔒 Your payment is securely processed through Razorpay. Your banking details are never stored on our servers.
-
-</div>
-
-</div>
-
-<div class="payment-card">
-
-<div class="payment-icon">
-
-💳
-
-</div>
-
-<h2>
-
-Complete Your Payment
-
-</h2>
-
-<p>
-
-Click the button below to securely pay using Razorpay.
-
-</p>
-
-<button
-
-id="pay-btn"
-
-class="pay-btn">
-
-Pay Securely
-
-</button>
-
-<form
-id="payment-form"
-action="{{ url_for('payment_success') }}"
-method="POST">
-
-<input
-type="hidden"
-name="razorpay_order_id"
-id="razorpay_order_id">
-
-<input
-type="hidden"
-name="razorpay_payment_id"
-id="razorpay_payment_id">
-
-<input
-type="hidden"
-name="razorpay_signature"
-id="razorpay_signature">
-
-</form>
-
-<a
-
-href="{{ url_for('user_dashboard') }}"
-
-class="back-btn">
-
-⬅ Back to Dashboard
-
-</a>
-
-</div>
-
-</div>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-
-<script>
-
-var options={
-
-    key:"{{ key_id }}",
-
-    amount:"{{ amount }}",
-
-    currency:"INR",
-
-    name:"Ecom.in",
-
-    description:"Secure Payment",
-
-    image:"",
-
-    order_id:"{{ order_id }}",
-
-    handler:function(response){
-
-        document.getElementById("razorpay_payment_id").value=response.razorpay_payment_id;
-
-        document.getElementById("razorpay_order_id").value=response.razorpay_order_id;
-
-        document.getElementById("razorpay_signature").value=response.razorpay_signature;
-
-        document.getElementById("payment-form").submit();
-
-    },
-
-    prefill:{
-
-        name:"{{ name }}",
-
-        email:"{{ user_email }}"
-
-    },
-
-    theme:{
-
-        color:"#2563eb"
-
-    },
-
-    modal:{
-
-        ondismiss:function(){
-
-            console.log("Payment popup closed.");
-
+    <style>
+        * {
+            box-sizing: border-box;
         }
 
-    }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 25px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: Arial, sans-serif;
+            color: #ffffff;
+            background:
+                radial-gradient(circle at 15% 15%, rgba(38, 57, 81, .55), transparent 35%),
+                radial-gradient(circle at 85% 85%, rgba(214, 173, 101, .12), transparent 35%),
+                linear-gradient(135deg, #0b1422, #101c2d, #17263a);
+        }
 
-};
+        .payment-container {
+            width: 100%;
+            max-width: 490px;
+            padding: 38px;
+            border-radius: 20px;
+            background: #17263a;
+            border: 1px solid rgba(214, 173, 101, .25);
+            box-shadow: 0 25px 65px rgba(0, 0, 0, .4);
+            animation: paymentFade .6s ease;
+        }
 
-var rzp=new Razorpay(options);
+        @keyframes paymentFade {
+            from {
+                opacity: 0;
+                transform: translateY(22px);
+            }
 
-document.getElementById("pay-btn").onclick=function(e){
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
 
-    rzp.open();
+        .payment-brand {
+            text-align: center;
+            margin-bottom: 28px;
+        }
 
-    e.preventDefault();
+        .brand-icon {
+            width: 65px;
+            height: 65px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 15px;
+            border-radius: 18px;
+            background: #263951;
+            border: 1px solid rgba(214, 173, 101, .35);
+            color: #e4c17f;
+            font-size: 30px;
+        }
 
-};
+        .payment-brand h1 {
+            font-size: 27px;
+            margin: 0 0 8px;
+            font-weight: 800;
+            color: #ffffff;
+        }
 
+        .payment-brand p {
+            color: #b8c3d1;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .amount-card {
+            padding: 25px;
+            margin-bottom: 22px;
+            border-radius: 15px;
+            text-align: center;
+            background: #101c2d;
+            border: 1px solid rgba(214, 173, 101, .25);
+        }
+
+        .amount-label {
+            color: #b8c3d1;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .amount {
+            font-size: 35px;
+            font-weight: 800;
+            letter-spacing: -.8px;
+            color: #e4c17f;
+        }
+
+        .payment-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin-top: 13px;
+            padding: 7px 12px;
+            border-radius: 30px;
+            background: rgba(34, 197, 94, .12);
+            color: #86efac;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .payment-details {
+            display: grid;
+            gap: 15px;
+            padding: 19px 0;
+            border-top: 1px solid rgba(255, 255, 255, .12);
+            border-bottom: 1px solid rgba(255, 255, 255, .12);
+            margin-bottom: 23px;
+        }
+
+        .detail-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .detail-label {
+            color: #aebccc;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            text-align: right;
+            overflow-wrap: anywhere;
+            color: #ffffff;
+        }
+
+        .email-note {
+            margin: 0;
+            color: #b8c3d1;
+            font-size: 12px;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .pay-button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 10px;
+            color: #17202d;
+            background: linear-gradient(135deg, #d6ad65, #e4c17f);
+            font-size: 16px;
+            font-weight: 750;
+            cursor: pointer;
+            transition: .3s;
+            box-shadow: 0 8px 22px rgba(214, 173, 101, .18);
+        }
+
+        .pay-button:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(135deg, #e4c17f, #f0d69d);
+            box-shadow: 0 12px 28px rgba(214, 173, 101, .3);
+        }
+
+        .pay-button:disabled {
+            opacity: .65;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .security-note {
+            text-align: center;
+            margin-top: 20px;
+            color: #aebccc;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .test-notice {
+            text-align: center;
+            margin-top: 17px;
+            padding: 11px;
+            border-radius: 9px;
+            background: rgba(214, 173, 101, .1);
+            border: 1px solid rgba(214, 173, 101, .25);
+            color: #e4c17f;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        #paymentError {
+            display: none;
+            margin-top: 17px;
+            padding: 13px;
+            border-radius: 9px;
+            background: rgba(239, 68, 68, .13);
+            border: 1px solid rgba(248, 113, 113, .3);
+            color: #fecaca;
+            font-size: 12px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #d6ad65;
+            text-decoration: none;
+            font-size: 13px;
+            transition: .3s;
+        }
+
+        .back-link:hover {
+            color: #f0d69d;
+        }
+
+        @media (max-width: 480px) {
+            .payment-container {
+                padding: 27px 21px;
+            }
+
+            .payment-brand h1 {
+                font-size: 24px;
+            }
+
+            .amount {
+                font-size: 31px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="payment-container">
+
+    <div class="payment-brand">
+        <div class="brand-icon">🛍️</div>
+        <h1>Ecom.in Checkout</h1>
+        <p>One final step to complete your order</p>
+    </div>
+
+    <div class="amount-card">
+        <div class="amount-label">Total Amount Payable</div>
+
+        <div class="amount">₹{{ amount_display }}</div>
+
+        <div class="payment-badge">
+            🔒 Secure Payment
+        </div>
+    </div>
+
+    <div class="payment-details">
+
+        <div class="detail-row">
+            <span class="detail-label">Store</span>
+            <span class="detail-value">Ecom.in</span>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Customer</span>
+            <span class="detail-value">{{ customer_name }}</span>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Prefilled Email</span>
+            <span class="detail-value">{{ customer_email }}</span>
+        </div>
+
+        <div class="detail-row">
+            <span class="detail-label">Payment Provider</span>
+            <span class="detail-value">Razorpay</span>
+        </div>
+
+        <p class="email-note">
+            You can edit your email address in the Razorpay payment window.
+            The email associated with the completed payment will be used
+            for your order confirmation.
+        </p>
+
+    </div>
+
+    <button id="payButton" class="pay-button" type="button">
+        🔒 Pay ₹{{ amount_display }} Securely
+    </button>
+
+    <div id="paymentError" role="alert"></div>
+
+    <div class="test-notice">
+        TEST MODE ACTIVE — No real money will be deducted.
+    </div>
+
+    <div class="security-note">
+        🔐 Your payment is processed securely through Razorpay.
+        <br>
+        Please do not refresh or close this page during payment.
+    </div>
+
+    <a href="{{ url_for('address') }}" class="back-link">
+        ← Back to Delivery Address
+    </a>
+
+</div>
+
+<script>
+    const options = {
+        key: {{ razorpay_key_id | tojson }},
+        amount: {{ razorpay_amount | tojson }},
+        currency: "INR",
+        name: "Ecom.in",
+        description: "Ecom.in Order",
+        order_id: {{ razorpay_order_id | tojson }},
+
+        prefill: {
+            name: {{ customer_name | tojson }},
+            email: {{ customer_email | tojson }},
+            contact: {{ customer_phone | tojson }}
+        },
+
+        theme: {
+            color: "#d6ad65"
+        },
+
+        handler: function (response) {
+
+            const form = document.createElement("form");
+
+            form.method = "POST";
+            form.action = {{ url_for('razorpay_verify') | tojson }};
+
+            [
+                "razorpay_payment_id",
+                "razorpay_order_id",
+                "razorpay_signature"
+            ].forEach(function (field) {
+
+                const input = document.createElement("input");
+
+                input.type = "hidden";
+                input.name = field;
+                input.value = response[field];
+
+                form.appendChild(input);
+            });
+
+            document.body.appendChild(form);
+            form.submit();
+        },
+
+        modal: {
+            ondismiss: function () {
+
+                const errorBox = document.getElementById("paymentError");
+
+                errorBox.style.display = "block";
+                errorBox.textContent =
+                    "Payment window closed. No order has been placed. You can try again.";
+            }
+        }
+    };
+
+    document.getElementById("payButton").addEventListener("click", function () {
+
+        const errorBox = document.getElementById("paymentError");
+
+        errorBox.style.display = "none";
+        errorBox.textContent = "";
+
+        if (typeof Razorpay === "undefined") {
+
+            errorBox.style.display = "block";
+            errorBox.textContent =
+                "Unable to load Razorpay Checkout. Please check your internet connection.";
+
+            return;
+        }
+
+        const razorpay = new Razorpay(options);
+
+        razorpay.on("payment.failed", function (response) {
+
+            console.error("RAZORPAY PAYMENT ERROR:", response);
+
+            const error = response.error || {};
+
+            errorBox.style.display = "block";
+            errorBox.textContent =
+                "Payment Failed!\n" +
+                "Code: " + (error.code || "N/A") + "\n" +
+                "Description: " + (error.description || "N/A") + "\n" +
+                "Source: " + (error.source || "N/A") + "\n" +
+                "Step: " + (error.step || "N/A") + "\n" +
+                "Reason: " + (error.reason || "N/A");
+        });
+
+        razorpay.open();
+    });
 </script>
 
-{% endblock %}
+</body>
+</html>

@@ -1,434 +1,532 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Ecom.in - Welcome{% endblock %}</title>
+
+    <title>{% block title %}Ecom.in | Online Shopping{% endblock %}</title>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
 
     <style>
-
-        *{
-            margin:0;
-            padding:0;
-            box-sizing:border-box;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
 
-        html{
-            scroll-behavior:smooth;
+        html {
+            min-height: 100%;
+            background: #111d2c;
         }
 
-        body{
-
-            font-family:Arial, Helvetica, sans-serif;
-
-            min-height:100vh;
-
-            display:flex;
-
-            flex-direction:column;
-
-            overflow-x:hidden;
-
-            background:
-            radial-gradient(circle at top left, rgba(124,58,237,.45), transparent 35%),
-            radial-gradient(circle at bottom right, rgba(59,130,246,.45), transparent 35%),
-            linear-gradient(135deg,#0f172a,#1e293b,#312e81);
-
-            background-attachment:fixed;
-
+        body {
+            font-family: 'DM Sans', Arial, sans-serif;
+            background-color: #111d2c;
+            background-image: linear-gradient(
+                120deg,
+                #111d2c 0%,
+                #17283d 48%,
+                #142238 100%
+            );
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
-        header{
+        /* Header */
 
-            background:rgba(255,255,255,.08);
-
-            backdrop-filter:blur(18px);
-
-            border-bottom:1px solid rgba(255,255,255,.12);
-
-            color:white;
-
-            padding:18px 40px;
-
-            display:flex;
-
-            justify-content:space-between;
-
-            align-items:center;
-
+        .site-header {
+            background: #17263a;
+            border-bottom: 1px solid #b99559;
+            position: relative;
+            z-index: 10;
         }
 
-        .logo{
-
-            font-size:30px;
-
-            font-weight:bold;
-
-            letter-spacing:1px;
-
+        .header-inner {
+            max-width: 1240px;
+            margin: auto;
+            padding: 18px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
         }
 
-        .hero{
-
-            flex:1;
-
-            display:flex;
-
-            justify-content:center;
-
-            align-items:center;
-
-            padding:40px;
-
+        .brand {
+            font-family: 'Manrope', sans-serif;
+            font-size: 27px;
+            font-weight: 800;
+            letter-spacing: -1.2px;
+            color: #ffffff;
+            text-decoration: none;
         }
 
-        .welcome-card{
-
-            width:100%;
-
-            max-width:700px;
-
-            background:rgba(255,255,255,.10);
-
-            backdrop-filter:blur(18px);
-
-            border:1px solid rgba(255,255,255,.18);
-
-            border-radius:25px;
-
-            padding:60px 45px;
-
-            text-align:center;
-
-            box-shadow:0 20px 50px rgba(0,0,0,.35);
-
-            animation:fadeIn 1s ease;
-
+        .brand span {
+            color: #d6ad65;
         }
 
-        @keyframes fadeIn{
+        .header-note {
+            font-size: 13px;
+            color: #b8c3d1;
+        }
 
-            from{
+        /* Main Content */
 
-                opacity:0;
+        .main-area {
+            width: 100%;
+            max-width: 1240px;
+            margin: auto;
+            padding: 42px 28px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(
+                90deg,
+                rgba(255,255,255,0.012),
+                rgba(255,255,255,0.035),
+                rgba(255,255,255,0.012)
+            );
+        }
 
-                transform:translateY(35px);
+        /* Homepage Layout */
 
+        .home-layout {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1.15fr .85fr;
+            gap: 45px;
+            align-items: center;
+        }
+
+        .eyebrow {
+            display: inline-block;
+            color: #d6ad65;
+            border-left: 3px solid #d6ad65;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            margin-bottom: 22px;
+        }
+
+        .hero-copy h1 {
+            font-family: 'Manrope', sans-serif;
+            font-size: clamp(38px, 5vw, 61px);
+            line-height: 1.12;
+            letter-spacing: -2.5px;
+            color: #ffffff;
+            margin-bottom: 20px;
+        }
+
+        .hero-copy h1 span {
+            color: #d6ad65;
+        }
+
+        .hero-copy > p {
+            font-size: 16px;
+            line-height: 1.8;
+            color: #b8c3d1;
+            max-width: 570px;
+            margin-bottom: 30px;
+        }
+
+        /* Homepage Buttons */
+
+        .home-actions {
+            display: flex;
+            gap: 13px;
+            flex-wrap: wrap;
+        }
+
+        .action-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px 23px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 14px;
+            transition: .25s;
+        }
+
+        .action-primary {
+            background: #d6ad65;
+            color: #17263a;
+        }
+
+        .action-primary:hover {
+            background: #e7c582;
+            transform: translateY(-2px);
+        }
+
+        .action-secondary {
+            background: transparent;
+            color: #e4c17f;
+            border: 1px solid #806b49;
+        }
+
+        .action-secondary:hover {
+            background: #263951;
+            border-color: #d6ad65;
+        }
+
+        /* Shopping Visual */
+
+        .hero-visual {
+            min-height: 370px;
+            background: linear-gradient(
+                145deg,
+                #243950,
+                #1a2b40
+            );
+            border: 1px solid #354a62;
+            border-radius: 10px;
+            padding: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .shopping-panel {
+            width: min(100%, 350px);
+            background: #111d2c;
+            border: 1px solid #35485e;
+            border-radius: 8px;
+            padding: 25px;
+        }
+
+        .panel-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #35485e;
+            padding-bottom: 16px;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+
+        .panel-top strong {
+            font-family: 'Manrope', sans-serif;
+            font-size: 15px;
+            color: #ffffff;
+        }
+
+        .panel-top span {
+            font-size: 10px;
+            color: #17263a;
+            background: #d6ad65;
+            padding: 6px 9px;
+            border-radius: 3px;
+            font-weight: 800;
+        }
+
+        .mini-product {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 13px 0;
+        }
+
+        .mini-icon {
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
+            border-radius: 6px;
+            background: #263951;
+            display: grid;
+            place-items: center;
+            font-size: 21px;
+        }
+
+        .mini-product strong {
+            display: block;
+            font-size: 13px;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .mini-product small {
+            font-size: 12px;
+            color: #aab8c9;
+        }
+
+        .panel-bottom {
+            margin-top: 12px;
+            padding-top: 15px;
+            border-top: 1px solid #35485e;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            color: #aab8c9;
+            font-size: 11px;
+        }
+
+        .panel-bottom strong {
+            color: #d6ad65;
+        }
+
+        /* Benefits */
+
+        .benefits {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 8px;
+        }
+
+        .benefit {
+            background: #1b2d42;
+            border: 1px solid #35485e;
+            border-radius: 7px;
+            padding: 19px;
+            display: flex;
+            gap: 13px;
+            align-items: flex-start;
+        }
+
+        .benefit-mark {
+            width: 34px;
+            height: 34px;
+            flex: 0 0 34px;
+            border-radius: 5px;
+            background: #263951;
+            color: #d6ad65;
+            display: grid;
+            place-items: center;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .benefit strong {
+            display: block;
+            font-size: 14px;
+            color: #ffffff;
+            margin: 1px 0 5px;
+        }
+
+        .benefit p {
+            font-size: 12px;
+            line-height: 1.6;
+            color: #aab8c9;
+        }
+
+        /* Footer */
+
+        .site-footer {
+            text-align: center;
+            padding: 18px 20px;
+            color: #aab8c9;
+            font-size: 12px;
+            border-top: 1px solid #30445c;
+            background: #17263a;
+        }
+
+        /* Responsive */
+
+        @media(max-width: 800px) {
+            .home-layout {
+                grid-template-columns: 1fr;
+                gap: 30px;
             }
 
-            to{
-
-                opacity:1;
-
-                transform:translateY(0);
-
+            .hero-visual {
+                min-height: 340px;
             }
 
-        }
-
-        .hero h1{
-
-            color:white;
-
-            font-size:48px;
-
-            margin-bottom:15px;
-
-        }
-
-        .hero p{
-
-            color:#e5e7eb;
-
-            font-size:19px;
-
-            line-height:1.7;
-
-            margin-bottom:40px;
-
-        }
-
-        .buttons{
-
-            display:flex;
-
-            justify-content:center;
-
-            gap:20px;
-
-            flex-wrap:wrap;
-
-        }
-
-        .btn{
-
-            padding:15px 32px;
-
-            border:none;
-
-            border-radius:50px;
-
-            cursor:pointer;
-
-            font-size:17px;
-
-            font-weight:bold;
-
-            color:white;
-
-            transition:.35s;
-
-            min-width:180px;
-
-        }
-
-        .admin-btn{
-
-            background:linear-gradient(135deg,#ff7b54,#ff5722);
-
-        }
-
-        .user-btn{
-
-            background:linear-gradient(135deg,#22c55e,#15803d);
-
-        }
-
-        .btn:hover{
-
-            transform:translateY(-6px);
-
-            box-shadow:0 12px 30px rgba(0,0,0,.35);
-
-        }
-
-        .features{
-
-            margin-top:50px;
-
-            display:grid;
-
-            grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
-
-            gap:20px;
-
-        }
-
-        .feature{
-
-            background:rgba(255,255,255,.08);
-
-            border:1px solid rgba(255,255,255,.12);
-
-            border-radius:18px;
-
-            padding:20px;
-
-            transition:.3s;
-
-        }
-
-        .feature:hover{
-
-            transform:translateY(-8px);
-
-            background:rgba(255,255,255,.15);
-
-        }
-
-        .feature h3{
-
-            color:white;
-
-            margin-bottom:10px;
-
-            font-size:20px;
-
-        }
-
-        .feature p{
-
-            color:#dbeafe;
-
-            font-size:15px;
-
-            margin:0;
-
-        }
-
-        footer{
-
-            background:rgba(255,255,255,.08);
-
-            backdrop-filter:blur(15px);
-
-            border-top:1px solid rgba(255,255,255,.10);
-
-            color:white;
-
-            text-align:center;
-
-            padding:18px;
-
-        }
-
-        @media(max-width:768px){
-
-            header{
-
-                padding:18px 20px;
-
+            .benefits {
+                grid-template-columns: 1fr;
             }
 
-            .logo{
-
-                font-size:24px;
-
+            .main-area {
+                padding: 30px 20px;
             }
-
-            .hero{
-
-                padding:20px;
-
-            }
-
-            .welcome-card{
-
-                padding:40px 25px;
-
-            }
-
-            .hero h1{
-
-                font-size:36px;
-
-            }
-
-            .hero p{
-
-                font-size:16px;
-
-            }
-
-            .buttons{
-
-                flex-direction:column;
-
-                align-items:center;
-
-            }
-
-            .btn{
-
-                width:100%;
-
-                max-width:280px;
-
-            }
-
         }
 
+        @media(max-width: 480px) {
+            .header-inner {
+                padding: 16px 19px;
+            }
+
+            .brand {
+                font-size: 24px;
+            }
+
+            .header-note {
+                font-size: 11px;
+            }
+
+            .hero-copy h1 {
+                font-size: 39px;
+                letter-spacing: -1.5px;
+            }
+
+            .hero-copy > p {
+                font-size: 15px;
+            }
+
+            .hero-visual {
+                padding: 17px;
+                min-height: 320px;
+            }
+
+            .home-actions {
+                flex-direction: column;
+            }
+
+            .action-link {
+                width: 100%;
+            }
+        }
     </style>
+
+    {% block extra_head %}{% endblock %}
 
 </head>
 
 <body>
 
-<header>
+<header class="site-header">
 
-    <div class="logo">
-        🛒 Ecom.in
-    </div>
+    <div class="header-inner">
 
-    <div>
-
-        <a href="{{ url_for('admin_login') }}"
-           class="btn admin-btn"
-           style="text-decoration:none;padding:10px 18px;font-size:15px;">
-            Admin
+        <a class="brand" href="/">
+            Ecom<span>.in</span>
         </a>
 
-        <a href="{{ url_for('user_login') }}"
-           class="btn user-btn"
-           style="text-decoration:none;padding:10px 18px;font-size:15px;">
-            User
-        </a>
+        <div class="header-note">
+            A simpler way to shop online
+        </div>
 
     </div>
 
 </header>
 
-<div class="hero">
+<main class="main-area">
 
-    <div class="welcome-card">
+    {% block content %}
 
-        {% block content %}
+    <div class="home-layout">
 
-        <h1>Welcome to Ecom.in</h1>
+        <section class="hero-copy">
 
-        <p>
-            Discover quality products at the best prices with a secure,
-            simple, and seamless shopping experience.
-        </p>
+            <div class="eyebrow">
+                Your everyday shopping destination
+            </div>
 
-        <div class="buttons">
+            <h1>
+                Good finds.<br>
+                <span>Better shopping.</span>
+            </h1>
 
-    <a href="{{ url_for('admin_login') }}" class="btn admin-btn">
-        🔐 Admin Login
-    </a>
+            <p>
+                Explore products across categories, discover useful everyday essentials and enjoy a straightforward shopping experience with Ecom.in.
+            </p>
 
-    <a href="{{ url_for('user_login') }}" class="btn user-btn">
-        🛍 User Login
-    </a>
+            <div class="home-actions">
 
-</div>
+                <a href="{{ url_for('user_login') }}" class="action-link action-primary">
+                    Start Shopping&nbsp; →
+                </a>
 
-        <div class="features">
-
-            <div class="feature">
-
-                <h3>🛍 Products</h3>
-
-                <p>
-                    Browse products from different categories with ease.
-                </p>
+                <a href="{{ url_for('admin_login') }}" class="action-link action-secondary">
+                    Admin Portal
+                </a>
 
             </div>
 
-            <div class="feature">
+        </section>
 
-                <h3>🔒 Secure</h3>
+        <section class="hero-visual" aria-label="Shopping overview">
 
-                <p>
-                    Safe login and secure online payments.
-                </p>
+            <div class="shopping-panel">
+
+                <div class="panel-top">
+                    <strong>Your shopping space</strong>
+                    <span>ECOM.IN</span>
+                </div>
+
+                <div class="mini-product">
+                    <div class="mini-icon">⌚</div>
+                    <div>
+                        <strong>Everyday essentials</strong>
+                        <small>Find products for your routine</small>
+                    </div>
+                </div>
+
+                <div class="mini-product">
+                    <div class="mini-icon">🎧</div>
+                    <div>
+                        <strong>Explore more</strong>
+                        <small>Browse different categories</small>
+                    </div>
+                </div>
+
+                <div class="mini-product">
+                    <div class="mini-icon">📦</div>
+                    <div>
+                        <strong>Simple ordering</strong>
+                        <small>Keep track of your purchases</small>
+                    </div>
+                </div>
+
+                <div class="panel-bottom">
+                    <span>Shopping made straightforward</span>
+                    <strong>Discover →</strong>
+                </div>
 
             </div>
 
-            <div class="feature">
+        </section>
 
-                <h3>🚚 Fast</h3>
+        <section class="benefits">
 
-                <p>
-                    Quick ordering process with instant confirmation.
-                </p>
-
+            <div class="benefit">
+                <div class="benefit-mark">01</div>
+                <div>
+                    <strong>Explore products</strong>
+                    <p>Browse available products and categories in one place.</p>
+                </div>
             </div>
 
-        </div>
+            <div class="benefit">
+                <div class="benefit-mark">02</div>
+                <div>
+                    <strong>Convenient checkout</strong>
+                    <p>A simple process from cart to order confirmation.</p>
+                </div>
+            </div>
 
-        {% endblock %}
+            <div class="benefit">
+                <div class="benefit-mark">03</div>
+                <div>
+                    <strong>Order updates</strong>
+                    <p>Access your orders and keep your shopping organised.</p>
+                </div>
+            </div>
+
+        </section>
 
     </div>
 
-</div>
+    {% endblock %}
+
+</main>
 
 {% block footer %}
 
-<footer>
-
-    © 2026 Ecom.in | All Rights Reserved
-
+<footer class="site-footer">
+    © 2026 Ecom.in. All rights reserved.
 </footer>
 
 {% endblock %}

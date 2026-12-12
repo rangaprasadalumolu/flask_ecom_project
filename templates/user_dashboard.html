@@ -1,458 +1,494 @@
 {% extends "user_base.html" %}
 
-{% block title %}
-
-User Dashboard
-
-{% endblock %}
+{% block title %}Shop Products | Ecom.in{% endblock %}
 
 {% block content %}
 
 <style>
 
-.welcome-section{
-
-    background:rgba(255,255,255,.08);
-
-    backdrop-filter:blur(18px);
-
-    border:1px solid rgba(255,255,255,.12);
-
-    border-radius:25px;
-
-    padding:35px;
-
-    margin-bottom:30px;
-
-    box-shadow:0 15px 35px rgba(0,0,0,.25);
-
-}
-
-.welcome-section h1{
-
-    color:white;
-
-    font-size:38px;
-
-    margin-bottom:12px;
-
-}
-
-.welcome-section p{
-
-    color:#dbeafe;
-
-    font-size:17px;
-
-    line-height:1.7;
-
-}
-
-.search-box{
-
-    margin-top:25px;
-
-    display:grid;
-
-    grid-template-columns:2fr 1fr auto;
-
-    gap:15px;
-
-}
-
-.search-box input{
-
-    padding:15px;
-
-    border:none;
-
-    outline:none;
-
-    border-radius:12px;
-
-    font-size:16px;
-
-}
-
-.search-box select{
-
-    padding:15px;
-
-    border:none;
-
-    outline:none;
-
-    border-radius:12px;
-
-    font-size:16px;
-
-}
-
-.search-btn{
-
-    border:none;
-
-    border-radius:12px;
-
-    cursor:pointer;
-
-    color:white;
-
-    font-size:16px;
-
-    font-weight:bold;
-
-    background:linear-gradient(
-        135deg,
-        #2563eb,
-        #1d4ed8
-    );
-
-    transition:.3s;
-
-}
-
-.search-btn:hover{
-
-    transform:translateY(-3px);
-
-}
-
-.product-grid{
-
-    display:grid;
-
-    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
-
-    gap:28px;
-
-}
-.card{
-
-    background:rgba(255,255,255,.10);
-
-    backdrop-filter:blur(18px);
-
-    border:1px solid rgba(255,255,255,.12);
-
-    border-radius:22px;
-
-    overflow:hidden;
-
-    transition:.35s;
-
-    box-shadow:0 18px 40px rgba(0,0,0,.28);
-
-}
-
-.card:hover{
-
-    transform:translateY(-10px);
-
-    box-shadow:0 25px 45px rgba(0,0,0,.35);
-
-}
-
-.card a{
-
-    text-decoration:none;
-
-    color:white;
-
-}
-
-.image-box{
-
-    height:260px;
-
-    background:white;
-
-    display:flex;
-
-    justify-content:center;
-
-    align-items:center;
-
-    overflow:hidden;
-
-    padding:15px;
-
-}
-
-.image-box img{
-
-    max-width:100%;
-
-    max-height:100%;
-
-    object-fit:contain;
-
-    transition:.4s;
-
-}
-
-.card:hover img{
-
-    transform:scale(1.08);
-
-}
-
-.product-details{
-
-    padding:20px;
-
-}
-
-.product-details h3{
-
-    font-size:22px;
-
-    margin-bottom:10px;
-
-    color:white;
-
-}
-
-.price{
-
-    color:#22c55e;
-
-    font-size:24px;
-
-    font-weight:bold;
-
-    margin-bottom:10px;
-
-}
-
-.category{
-
-    color:#d1d5db;
-
-    margin-bottom:20px;
-
-}
-
-.view-btn{
-
-    width:100%;
-
-    padding:12px;
-
-    border:none;
-
-    border-radius:12px;
-
-    background:linear-gradient(
-        135deg,
-        #2563eb,
-        #1d4ed8
-    );
-
-    color:white;
-
-    font-size:15px;
-
-    font-weight:600;
-
-    cursor:pointer;
-
-    transition:.3s;
-
-}
-
-.view-btn:hover{
-
-    transform:translateY(-3px);
-
-}
-
-.empty-products{
-
-    background:rgba(255,255,255,.08);
-
-    backdrop-filter:blur(18px);
-
-    border:1px solid rgba(255,255,255,.12);
-
-    border-radius:22px;
-
-    padding:70px;
-
-    text-align:center;
-
-    color:white;
-
-}
-
-.empty-products h2{
-
-    font-size:34px;
-
-    margin-bottom:15px;
-
-}
-
-.empty-products p{
-
-    color:#d1d5db;
-
-    font-size:17px;
-
-}
-
-@media(max-width:900px){
-
-.search-box{
-
-grid-template-columns:1fr;
-
-}
-
-}
+    .dashboard-intro {
+        background: #17263a;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-left: 4px solid #d6ad65;
+        border-radius: 10px;
+        padding: 30px;
+        margin-bottom: 25px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 25px;
+    }
+
+    .intro-label {
+        font-size: 11px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: #d6ad65;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    .dashboard-intro h1 {
+        font-size: 29px;
+        color: #ffffff;
+        margin-bottom: 10px;
+    }
+
+    .dashboard-intro p {
+        font-size: 13px;
+        color: #b8c5d6;
+        line-height: 1.7;
+    }
+
+    .intro-side {
+        min-width: 155px;
+        text-align: right;
+    }
+
+    .intro-side span {
+        display: block;
+        font-size: 11px;
+        color: #aab8c9;
+        margin-bottom: 7px;
+    }
+
+    .intro-side strong {
+        font-size: 20px;
+        color: #e4c17f;
+    }
+
+    .catalog-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 30px 0 17px;
+    }
+
+    .catalog-heading h2 {
+        color: #ffffff;
+        font-size: 22px;
+    }
+
+    .catalog-heading p {
+        font-size: 12px;
+        color: #b8c5d6;
+        margin-top: 6px;
+    }
+
+    .search-panel {
+        background: #17263a;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 9px;
+        padding: 18px;
+        margin-bottom: 23px;
+    }
+
+    .search-box {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(170px, 1fr) auto;
+        gap: 12px;
+    }
+
+    .search-box input,
+    .search-box select {
+        width: 100%;
+        height: 45px;
+        padding: 0 13px;
+        border: 1px solid #dce2e9;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #263951;
+        font-size: 13px;
+        outline: none;
+        box-sizing: border-box;
+    }
+
+    .search-box input:focus,
+    .search-box select:focus {
+        border-color: #d6ad65;
+    }
+
+    .search-btn {
+        height: 45px;
+        padding: 0 22px;
+        border: 0;
+        border-radius: 6px;
+        background: #d6ad65;
+        color: #17263a;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .search-btn:hover {
+        background: #e8c783;
+    }
+
+    .product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+        gap: 20px;
+    }
+
+    .product-card {
+        background: #17263a;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 9px;
+        overflow: hidden;
+        transition: 0.3s;
+    }
+
+    .product-card:hover {
+        transform: translateY(-4px);
+        border-color: #d6ad65;
+        box-shadow: 0 12px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .product-card-link {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .image-box {
+        height: 220px;
+        background: #f4f5f6;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 18px;
+        overflow: hidden;
+    }
+
+    .image-box img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        transition: transform 0.3s;
+    }
+
+    .product-card:hover .image-box img {
+        transform: scale(1.04);
+    }
+
+    .product-details {
+        padding: 17px;
+    }
+
+    .category {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: #d6ad65;
+        font-weight: 700;
+        margin-bottom: 9px;
+    }
+
+    .product-details h3 {
+        font-size: 15px;
+        color: #ffffff;
+        line-height: 1.5;
+        min-height: 44px;
+        margin-bottom: 10px;
+    }
+
+    .price {
+        font-size: 21px;
+        font-weight: 700;
+        color: #e4c17f;
+        margin-bottom: 13px;
+    }
+
+    .stock {
+        font-size: 11px;
+        font-weight: 700;
+        margin-bottom: 16px;
+    }
+
+    .in-stock {
+        color: #65d69a;
+    }
+
+    .out-stock {
+        color: #ff8585;
+    }
+
+    .view-btn {
+        display: block;
+        text-align: center;
+        padding: 11px;
+        border: 1px solid #d6ad65;
+        border-radius: 6px;
+        color: #e4c17f;
+        font-size: 12px;
+        font-weight: 700;
+        transition: 0.3s;
+    }
+
+    .product-card:hover .view-btn {
+        background: #d6ad65;
+        color: #17263a;
+    }
+
+    .empty-products {
+        background: #17263a;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 9px;
+        padding: 55px 25px;
+        text-align: center;
+    }
+
+    .empty-products h2 {
+        color: #ffffff;
+        font-size: 22px;
+        margin-bottom: 12px;
+    }
+
+    .empty-products p {
+        font-size: 13px;
+        color: #b8c5d6;
+        line-height: 1.7;
+    }
+
+    @media (max-width: 700px) {
+
+        .dashboard-intro {
+            padding: 23px;
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .intro-side {
+            text-align: left;
+        }
+
+        .dashboard-intro h1 {
+            font-size: 25px;
+        }
+
+        .search-box {
+            grid-template-columns: 1fr;
+        }
+
+        .search-btn {
+            width: 100%;
+        }
+
+        .catalog-heading {
+            align-items: flex-start;
+        }
+
+    }
+
+    @media (max-width: 480px) {
+
+        .product-grid {
+            grid-template-columns: 1fr 1fr;
+            gap: 11px;
+        }
+
+        .image-box {
+            height: 155px;
+            padding: 10px;
+        }
+
+        .product-details {
+            padding: 12px;
+        }
+
+        .product-details h3 {
+            font-size: 13px;
+            min-height: 40px;
+        }
+
+        .price {
+            font-size: 17px;
+        }
+
+        .view-btn {
+            padding: 9px;
+            font-size: 11px;
+        }
+
+    }
 
 </style>
 
-<div class="welcome-section">
 
-<h1>
+<!-- Welcome Section -->
 
-Welcome {{ name }} 👋
+<section class="dashboard-intro">
 
-</h1>
+    <div>
 
-<p>
+        <div class="intro-label">
+            Your Shopping Space
+        </div>
 
-Explore our latest products, discover great deals, and enjoy a secure shopping experience.
+        <h1>
+            Welcome, {{ name }}
+        </h1>
 
-</p>
+        <p>
+            Find something useful today. Browse our collection
+            and discover products worth bringing home.
+        </p>
 
-<form method="GET" class="search-box">
+    </div>
 
-<input
-type="text"
-name="search"
-placeholder="Search products..."
-value="{{ request.args.get('search','') }}">
+    <div class="intro-side">
 
-<select name="category">
+        <span>SHOPPING AT</span>
 
-    <option value="">All Categories</option>
+        <strong>Ecom.in</strong>
 
-    {% for category in categories %}
+    </div>
 
-    <option
-        value="{{ category }}"
-        {% if request.args.get('category') == category %}
-            selected
-        {% endif %}>
+</section>
 
-        {{ category }}
 
-    </option>
+<!-- Product Heading -->
 
-    {% endfor %}
+<div class="catalog-heading">
 
-</select>
+    <div>
 
-<button
-type="submit"
-class="search-btn">
+        <h2>
+            Explore Products
+        </h2>
 
-🔍 Search
+        <p>
+            Browse the collection or search for something specific.
+        </p>
 
-</button>
-
-</form>
+    </div>
 
 </div>
+
+
+<!-- Search and Category Filter -->
+
+<section class="search-panel">
+
+    <form method="GET" class="search-box">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search products by name..."
+            value="{{ request.args.get('search', '') }}"
+        >
+
+        <select name="category">
+
+            <option value="">
+                All Categories
+            </option>
+
+            {% for category in categories %}
+
+            <option
+                value="{{ category }}"
+                {% if request.args.get('category') == category %}selected{% endif %}
+            >
+                {{ category }}
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+        <button type="submit" class="search-btn">
+            Search Products
+        </button>
+
+    </form>
+
+</section>
+
+
+<!-- Products Section -->
 
 {% if products %}
 
 <div class="product-grid">
 
-{% for p in products %}
+    {% for p in products %}
 
-<div class="card">
+    <article class="product-card">
 
-<a href="{{ url_for('product_page', product_id=p.product_id) }}">
+        <a
+            class="product-card-link"
+            href="{{ url_for('product_page', product_id=p.product_id) }}"
+        >
 
-<div class="image-box">
+            <div class="image-box">
 
-<img
-src="{{ url_for('static', filename=p.image) }}"
-alt="{{ p.product }}">
+                <img
+                    src="{{ url_for('static', filename=p.image) }}"
+                    alt="{{ p.product }}"
+                    loading="lazy"
+                >
 
-</div>
+            </div>
 
-<div class="product-details">
+            <div class="product-details">
 
-<h3>
+                <div class="category">
+                    {{ p.category }}
+                </div>
 
-{{ p.product }}
+                <h3>
+                    {{ p.product }}
+                </h3>
 
-</h3>
+                <div class="price">
+                    ₹ {{ "%.2f"|format(p.price) }}
+                </div>
 
-<div class="price">
+                {% if p.quantity > 0 %}
 
-₹ {{ "%.2f"|format(p.price) }}
+                <div class="stock in-stock">
+                    ● In Stock
+                </div>
 
-</div>
+                {% else %}
 
-<div class="category">
+                <div class="stock out-stock">
+                    ● Currently Unavailable
+                </div>
 
-📦 {{ p.category }}
+                {% endif %}
 
-</div>
+                <span class="view-btn">
+                    View Product Details →
+                </span>
 
-{% if p.quantity > 0 %}
+            </div>
 
-<div style="color:#22c55e;margin-bottom:15px;">
+        </a>
 
-● In Stock
+    </article>
 
-</div>
-
-{% else %}
-
-<div style="color:#ef4444;margin-bottom:15px;">
-
-● Out of Stock
-
-</div>
-
-{% endif %}
-
-<button class="view-btn">
-
-View Product →
-
-</button>
-
-</div>
-
-</a>
-
-</div>
-{% endfor %}
+    {% endfor %}
 
 </div>
 
 {% else %}
+
+<!-- Empty Products Message -->
 
 <div class="empty-products">
 
     <h2>
-
-        🛍 No Products Available
-
+        No Products Found
     </h2>
 
     <p>
-
-        We couldn't find any products matching your search.
-        Please try another keyword or check back later.
-
+        We couldn't find products matching your search.
+        Try another keyword or select a different category.
     </p>
 
 </div>

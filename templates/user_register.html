@@ -1,375 +1,294 @@
+
 {% extends "welcome.html" %}
 
-{% block title %}User Register{% endblock %}
+{% block title %}Create Account | Ecom.in{% endblock %}
 
 {% block content %}
 
 <style>
-
-.register-wrapper{
-
-    display:flex;
-
-    justify-content:center;
-
-    align-items:center;
-
-    min-height:80vh;
-
-}
-
-.register-card{
-
-    width:100%;
-
-    max-width:460px;
-
-    background:rgba(255,255,255,.10);
-
-    backdrop-filter:blur(20px);
-
-    border:1px solid rgba(255,255,255,.15);
-
-    border-radius:25px;
-
-    padding:40px;
-
-    box-shadow:0 20px 45px rgba(0,0,0,.35);
-
-    animation:fadeUp .7s ease;
-
-}
-
-@keyframes fadeUp{
-
-from{
-
-opacity:0;
-
-transform:translateY(30px);
-
-}
-
-to{
-
-opacity:1;
-
-transform:translateY(0);
-
-}
-
-}
-
-.register-card h2{
-
-    color:white;
-
-    text-align:center;
-
-    margin-bottom:30px;
-
-    font-size:32px;
-
-}
-
-.input-group{
-
-    margin-bottom:18px;
-
-}
-
-.input-group label{
-
-    display:block;
-
-    color:white;
-
-    font-weight:600;
-
-    margin-bottom:8px;
-
-}
-
-.input-group input{
-
-    width:100%;
-
-    padding:14px;
-
-    border:none;
-
-    outline:none;
-
-    border-radius:12px;
-
-    font-size:15px;
-
-}
-
-.password-box{
-
-    position:relative;
-
-}
-
-.password-box input{
-
-    padding-right:55px;
-
-}
-
-.toggle-password{
-
-    position:absolute;
-
-    right:15px;
-
-    top:50%;
-
-    transform:translateY(-50%);
-
-    cursor:pointer;
-
-    color:#555;
-
-    user-select:none;
-
-}
-
-.register-btn{
-
-    width:100%;
-
-    padding:15px;
-
-    border:none;
-
-    border-radius:50px;
-
-    cursor:pointer;
-
-    font-size:16px;
-
-    font-weight:bold;
-
-    color:white;
-
-    background:linear-gradient(135deg,#2563eb,#1d4ed8);
-
-    transition:.35s;
-
-}
-
-.register-btn:hover{
-
-    transform:translateY(-3px);
-
-    box-shadow:0 12px 25px rgba(0,0,0,.35);
-
-}
-
-.error{
-
-    color:#fecaca;
-
-    text-align:center;
-
-    font-weight:600;
-
-    margin-bottom:18px;
-
-}
-
-.login-link{
-
-    margin-top:25px;
-
-    text-align:center;
-
-}
-
-.login-link a{
-
-    color:#93c5fd;
-
-    text-decoration:none;
-
-    font-weight:600;
-
-}
-
-.login-link a:hover{
-
-    text-decoration:underline;
-
-}
-
+    .register-wrapper {
+        width: 100%;
+        min-height: 78vh;
+        padding: 35px 18px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        box-sizing: border-box;
+    }
+
+    .register-card {
+        width: 100%;
+        max-width: 440px;
+        padding: 38px 40px;
+        box-sizing: border-box;
+        background: linear-gradient(145deg, #1b2c42, #101c2d);
+        border: 1px solid rgba(214, 173, 101, 0.35);
+        border-top: 4px solid #d6ad65;
+        border-radius: 14px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        animation: registerFade 0.5s ease;
+    }
+
+    @keyframes registerFade {
+        from {
+            opacity: 0;
+            transform: translateY(18px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .register-heading {
+        text-align: center;
+        margin-bottom: 28px;
+    }
+
+    .register-icon {
+        width: 58px;
+        height: 58px;
+        margin: 0 auto 15px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: rgba(214, 173, 101, 0.12);
+        border: 1px solid rgba(214, 173, 101, 0.35);
+        border-radius: 50%;
+        font-size: 27px;
+    }
+
+    .register-heading h2 {
+        color: #ffffff;
+        font-size: 27px;
+        font-weight: 700;
+        margin: 0 0 9px;
+    }
+
+    .register-heading p {
+        color: #aab8c9;
+        font-size: 13px;
+        margin: 0;
+        line-height: 1.6;
+    }
+
+    .input-group {
+        margin-bottom: 19px;
+    }
+
+    .input-group label {
+        display: block;
+        color: #e4c17f;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .input-group input {
+        width: 100%;
+        height: 47px;
+        padding: 0 14px;
+        box-sizing: border-box;
+        border: 1px solid #40516a;
+        border-radius: 7px;
+        background: #ffffff;
+        color: #263951;
+        font-size: 14px;
+        outline: none;
+        transition: 0.25s;
+    }
+
+    .input-group input::placeholder {
+        color: #8995a4;
+    }
+
+    .input-group input:focus {
+        border-color: #d6ad65;
+        box-shadow: 0 0 0 3px rgba(214, 173, 101, 0.15);
+    }
+
+    .password-box {
+        position: relative;
+    }
+
+    .password-box input {
+        padding-right: 48px;
+    }
+
+    .toggle-password {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #526176;
+        font-size: 17px;
+        user-select: none;
+    }
+
+    .toggle-password:hover {
+        color: #d6ad65;
+    }
+
+    .register-btn {
+        width: 100%;
+        height: 48px;
+        margin-top: 7px;
+        border: none;
+        border-radius: 7px;
+        background: linear-gradient(135deg, #e4c17f, #d6ad65);
+        color: #17263a;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.25s;
+    }
+
+    .register-btn:hover {
+        background: #f0d394;
+        transform: translateY(-2px);
+        box-shadow: 0 7px 18px rgba(214, 173, 101, 0.2);
+    }
+
+    .error {
+        color: #ffaaaa;
+        background: rgba(180, 35, 24, 0.15);
+        border: 1px solid rgba(255, 100, 100, 0.30);
+        border-radius: 7px;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 11px;
+        margin-bottom: 20px;
+    }
+
+    .login-link {
+        margin-top: 25px;
+        padding-top: 19px;
+        border-top: 1px solid rgba(255, 255, 255, 0.10);
+        text-align: center;
+        color: #b8c5d6;
+        font-size: 13px;
+    }
+
+    .login-link a {
+        color: #e4c17f;
+        text-decoration: none;
+        font-weight: 700;
+        margin-left: 4px;
+    }
+
+    .login-link a:hover {
+        text-decoration: underline;
+    }
+
+    @media (max-width: 500px) {
+        .register-wrapper {
+            min-height: 75vh;
+            padding: 25px 15px;
+        }
+
+        .register-card {
+            padding: 30px 22px;
+        }
+
+        .register-heading h2 {
+            font-size: 24px;
+        }
+    }
 </style>
 
 <div class="register-wrapper">
 
-<div class="register-card">
-
-<h2>
-
-📝 Create Account
-
-</h2>
-
-{% if msg %}
-
-<div class="error">
-
-{{ msg }}
-
-</div>
-
-{% endif %}
-
-<form action="{{ url_for('user_register') }}" method="POST">
-
-<div class="input-group">
-
-<label>
-
-Username
-
-</label>
-
-<input
-
-type="text"
-
-name="u_n"
-
-placeholder="Enter Username"
-
-required>
-
-</div>
-
-<div class="input-group">
-
-<label>
-
-Password
-
-</label>
-
-<div class="password-box">
-
-<input
-
-type="password"
-
-id="password"
-
-name="pn"
-
-placeholder="Enter Password"
-
-required>
-
-<span
-
-class="toggle-password"
-
-onclick="togglePassword()">
-
-👁️
-
-</span>
-
-</div>
-
-</div>
-
-<div class="input-group">
-
-<label>
-
-Profile Name
-
-</label>
-
-<input
-
-type="text"
-
-name="pf_n"
-
-placeholder="Enter Profile Name"
-
-required>
-
-</div>
-
-<div class="input-group">
-
-<label>
-
-Email Address
-
-</label>
-
-<input
-
-type="email"
-
-name="eml"
-
-placeholder="Enter Email Address"
-
-required>
-
-</div>
-
-<button
-
-type="submit"
-
-class="register-btn">
-
-Create Account
-
-</button>
-
-</form>
-
-<div class="login-link">
-
-Already have an account?
-
-<a href="{{ url_for('user_login') }}">
-
-Login Here
-
-</a>
-
-</div>
-
-</div>
+    <div class="register-card">
+
+        <div class="register-heading">
+            <div class="register-icon">👤</div>
+
+            <h2>Create Account</h2>
+
+            <p>Join Ecom.in and enjoy a better shopping experience.</p>
+        </div>
+
+        {% if msg %}
+        <div class="error">
+            {{ msg }}
+        </div>
+        {% endif %}
+
+        <form action="{{ url_for('user_register') }}" method="POST">
+
+            <div class="input-group">
+                <label>Username</label>
+                <input
+                    type="text"
+                    name="u_n"
+                    placeholder="Enter Username"
+                    required
+                >
+            </div>
+
+            <div class="input-group">
+                <label>Password</label>
+
+                <div class="password-box">
+                    <input
+                        type="password"
+                        id="password"
+                        name="pn"
+                        placeholder="Enter Password"
+                        required
+                    >
+
+                    <span
+                        class="toggle-password"
+                        onclick="togglePassword()"
+                    >👁️</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Profile Name</label>
+                <input
+                    type="text"
+                    name="pf_n"
+                    placeholder="Enter Profile Name"
+                    required
+                >
+            </div>
+
+            <div class="input-group">
+                <label>Email Address</label>
+                <input
+                    type="email"
+                    name="eml"
+                    placeholder="Enter Email Address"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="register-btn">
+                Create Account
+            </button>
+
+        </form>
+
+        <div class="login-link">
+            Already have an account?
+            <a href="{{ url_for('user_login') }}">Login Here</a>
+        </div>
+
+    </div>
 
 </div>
 
 <script>
+    function togglePassword() {
+        const password = document.getElementById("password");
 
-function togglePassword(){
-
-const password=document.getElementById("password");
-
-if(password.type==="password"){
-
-password.type="text";
-
-}else{
-
-password.type="password";
-
-}
-
-}
-
+        password.type =
+            password.type === "password" ? "text" : "password";
+    }
 </script>
 
 {% endblock %}

@@ -1,502 +1,466 @@
 {% extends "user_base.html" %}
 
 {% block title %}
-
-{{ product.product }}
-
+{{ product.product }} | Ecom.in
 {% endblock %}
 
 {% block content %}
 
 <style>
 
-.product-container{
-
-    display:grid;
-
-    grid-template-columns:1fr 1fr;
-
-    gap:45px;
-
-    align-items:flex-start;
-
-}
-
-.image-card{
-
-    background:rgba(255,255,255,.10);
-
-    backdrop-filter:blur(18px);
-
-    border:1px solid rgba(255,255,255,.12);
-
-    border-radius:25px;
-
-    padding:25px;
-
-    box-shadow:0 18px 45px rgba(0,0,0,.30);
-
-}
-
-.main-image{
-
-    width:100%;
-
-    height:470px;
-
-    background:white;
-
-    border-radius:18px;
-
-    object-fit:contain;
-
-    padding:15px;
-
-    transition:.35s;
-
-}
-
-.main-image:hover{
-
-    transform:scale(1.03);
-
-}
-
-.thumbnail-row{
-
-    display:flex;
-
-    gap:15px;
-
-    margin-top:20px;
-
-    flex-wrap:wrap;
-
-}
-
-.thumbnail-row img{
-
-    width:90px;
-
-    height:90px;
-
-    object-fit:contain;
-
-    background:white;
-
-    border-radius:12px;
-
-    border:2px solid transparent;
-
-    cursor:pointer;
-
-    padding:8px;
-
-    transition:.3s;
-
-}
-
-.thumbnail-row img:hover{
-
-    border-color:#3b82f6;
-
-    transform:translateY(-5px);
-
-}
-
-.details-card{
-
-    background:rgba(255,255,255,.10);
-
-    backdrop-filter:blur(18px);
-
-    border:1px solid rgba(255,255,255,.12);
-
-    border-radius:25px;
-
-    padding:35px;
-
-    box-shadow:0 18px 45px rgba(0,0,0,.30);
-
-}
-
-.product-title{
-
-    color:white;
-
-    font-size:36px;
-
-    margin-bottom:15px;
-
-}
-
-.price{
-
-    font-size:38px;
-
-    font-weight:bold;
-
-    color:#22c55e;
-
-    margin-bottom:20px;
-
-}
-
-.badges{
-
-    display:flex;
-
-    gap:12px;
-
-    flex-wrap:wrap;
-
-    margin-bottom:25px;
-
-}
-
-.badge{
-
-    padding:8px 18px;
-
-    border-radius:30px;
-
-    font-size:14px;
-
-    font-weight:600;
-
-    color:white;
-
-}
-
-.category{
-
-    background:#2563eb;
-
-}
-
-.stock{
-
-    background:#16a34a;
-
-}
-
-.description{
-
-    color:#dbeafe;
-
-    line-height:1.8;
-
-    font-size:17px;
-
-    margin-bottom:35px;
-
-}
-.product-actions{
-
-    display:flex;
-
-    gap:18px;
-
-    flex-wrap:wrap;
-
-    margin-bottom:30px;
-
-}
-
-.product-actions form{
-
-    flex:1;
-
-}
-
-.cart-btn,
-.buy-btn{
-
-    width:100%;
-
-    padding:16px;
-
-    border:none;
-
-    border-radius:50px;
-
-    font-size:17px;
-
-    font-weight:bold;
-
-    cursor:pointer;
-
-    transition:.35s;
-
-    color:white;
-
-}
-
-.cart-btn{
-
-    background:linear-gradient(135deg,#f59e0b,#ea580c);
-
-}
-
-.buy-btn{
-
-    background:linear-gradient(135deg,#16a34a,#15803d);
-
-}
-
-.cart-btn:hover,
-.buy-btn:hover{
-
-    transform:translateY(-4px);
-
-    box-shadow:0 15px 30px rgba(0,0,0,.35);
-
-}
-
-.back-area{
-
-    margin-top:15px;
-
-}
-
-.back-btn{
-
-    display:inline-block;
-
-    padding:12px 28px;
-
-    text-decoration:none;
-
-    border-radius:40px;
-
-    background:linear-gradient(135deg,#2563eb,#4f46e5);
-
-    color:white;
-
-    font-weight:600;
-
-    transition:.3s;
-
-}
-
-.back-btn:hover{
-
-    transform:translateY(-3px);
-
-}
-
-@media(max-width:992px){
-
-.product-container{
-
-grid-template-columns:1fr;
-
-}
-
-.main-image{
-
-height:380px;
-
-}
-
-}
-
-@media(max-width:600px){
-
-.product-title{
-
-font-size:28px;
-
-}
-
-.price{
-
-font-size:30px;
-
-}
-
-.product-actions{
-
-flex-direction:column;
-
-}
-
-.thumbnail-row{
-
-justify-content:center;
-
-}
-
-.thumbnail-row img{
-
-width:75px;
-
-height:75px;
-
-}
-
-.main-image{
-
-height:280px;
-
-}
-
-}
-
-</style>
-
-<div class="product-container">
-
-<div class="image-card">
-
-{% if images %}
-
-<img
-id="mainImage"
-class="main-image"
-src="{{ url_for('static', filename=images[0]) }}"
-alt="{{ product.product }}">
-
-{% else %}
-
-<div style="height:470px;display:flex;justify-content:center;align-items:center;color:white;">
-
-No Image Available
-
-</div>
-
-{% endif %}
-
-<div class="thumbnail-row">
-
-{% for img in images %}
-
-<img
-src="{{ url_for('static', filename=img) }}"
-onclick="changeImage(this)"
-alt="Product Image">
-
-{% endfor %}
-
-</div>
-
-</div>
-
-<div class="details-card">
-
-<h1 class="product-title">
-
-{{ product.product }}
-
-</h1>
-
-<div class="price">
-
-₹{{ product.price }}
-
-</div>
-
-<div class="badges">
-
-<span class="badge stock">
-
-✅ In Stock
-
-</span>
-
-<span class="badge category">
-
-🛍 Premium Product
-
-</span>
-
-</div>
-
-<p class="description">
-
-{{ product.product_details }}
-
-</p>
-
-<div class="product-actions">
-
-<form action="{{ url_for('add_to_cart') }}" method="POST">
-
-<input
-type="hidden"
-name="product_id"
-value="{{ product.product_id }}">
-
-<button
-type="submit"
-class="cart-btn">
-
-🛒 Add to Cart
-
-</button>
-
-</form>
-
-<form
-action="{{ url_for('address') }}"
-method="GET">
-
-<input
-type="hidden"
-name="product_id"
-value="{{ product.product_id }}">
-
-</form>
-
-</div>
-
-<div class="back-area">
-
-<a
-href="{{ url_for('user_dashboard') }}"
-class="back-btn">
-
-⬅ Continue Shopping
-
-</a>
-
-</div>
-
-</div>
-
-</div>
-<script>
-
-function changeImage(element){
-
-    const mainImage=document.getElementById("mainImage");
-
-    mainImage.src=element.src;
-
-    document.querySelectorAll(".thumbnail-row img").forEach(function(img){
-
-        img.style.borderColor="transparent";
-        img.style.transform="scale(1)";
-
-    });
-
-    element.style.borderColor="#3b82f6";
-    element.style.transform="scale(1.08)";
-
-}
-
-window.onload=function(){
-
-    const first=document.querySelector(".thumbnail-row img");
-
-    if(first){
-
-        first.style.borderColor="#3b82f6";
-        first.style.transform="scale(1.08)";
+    .product-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 35px;
+        align-items: start;
+        padding: 20px 0;
+    }
+
+    /* Product Images */
+
+    .image-card {
+        background: #17263a;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.20);
+    }
+
+    .main-image {
+        width: 100%;
+        height: 440px;
+        background: #f4f5f6;
+        border-radius: 8px;
+        object-fit: contain;
+        padding: 15px;
+        box-sizing: border-box;
+        transition: 0.3s;
+    }
+
+    .main-image:hover {
+        transform: scale(1.02);
+    }
+
+    .no-image {
+        height: 440px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #263951;
+        color: #b8c5d6;
+        border-radius: 8px;
+        font-size: 15px;
+    }
+
+    .thumbnail-row {
+        display: flex;
+        gap: 12px;
+        margin-top: 18px;
+        flex-wrap: wrap;
+    }
+
+    .thumbnail-row img {
+        width: 80px;
+        height: 80px;
+        object-fit: contain;
+        background: #f4f5f6;
+        border-radius: 7px;
+        border: 2px solid transparent;
+        cursor: pointer;
+        padding: 6px;
+        transition: 0.3s;
+    }
+
+    .thumbnail-row img:hover,
+    .thumbnail-row img.active {
+        border-color: #d6ad65;
+    }
+
+    /* Product Details */
+
+    .details-card {
+        background: #17263a;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 32px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.20);
+    }
+
+    .product-title {
+        color: #ffffff;
+        font-size: 30px;
+        line-height: 1.4;
+        margin-bottom: 18px;
+    }
+
+    .price {
+        font-size: 34px;
+        font-weight: 700;
+        color: #e4c17f;
+        margin-bottom: 20px;
+    }
+
+    .badges {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 25px;
+    }
+
+    .badge {
+        padding: 8px 14px;
+        border-radius: 5px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .category {
+        background: #263f5e;
+        color: #d6ad65;
+    }
+
+    .stock {
+        background: #1d4938;
+        color: #75dda5;
+    }
+
+    .out-stock {
+        background: #572f35;
+        color: #ffaaaa;
+    }
+
+    .description-title {
+        color: #e4c17f;
+        font-size: 16px;
+        margin-bottom: 10px;
+    }
+
+    .description {
+        color: #b8c5d6;
+        line-height: 1.8;
+        font-size: 14px;
+        margin-bottom: 28px;
+        overflow-wrap: anywhere;
+    }
+
+    /* Product Buttons */
+
+    .product-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 25px;
+    }
+
+    .product-actions form {
+        flex: 1;
+        min-width: 140px;
+    }
+
+    .cart-btn,
+    .buy-btn {
+        width: 100%;
+        padding: 14px 12px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .cart-btn {
+        background: #d6ad65;
+        color: #17263a;
+    }
+
+    .buy-btn {
+        background: #263f5e;
+        color: #ffffff;
+        border: 1px solid #d6ad65;
+    }
+
+    .cart-btn:hover {
+        background: #e8c783;
+    }
+
+    .buy-btn:hover {
+        background: #344f70;
+    }
+
+    .back-area {
+        margin-top: 20px;
+    }
+
+    .back-btn {
+        display: inline-block;
+        padding: 12px 22px;
+        text-decoration: none;
+        border-radius: 6px;
+        background: #263951;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        transition: 0.3s;
+    }
+
+    .back-btn:hover {
+        background: #344a65;
+        color: #e4c17f;
+    }
+
+    @media (max-width: 992px) {
+
+        .product-container {
+            grid-template-columns: 1fr;
+        }
+
+        .main-image {
+            height: 380px;
+        }
 
     }
 
-};
+    @media (max-width: 600px) {
+
+        .product-title {
+            font-size: 25px;
+        }
+
+        .price {
+            font-size: 28px;
+        }
+
+        .details-card {
+            padding: 22px;
+        }
+
+        .image-card {
+            padding: 15px;
+        }
+
+        .product-actions {
+            flex-direction: column;
+        }
+
+        .product-actions form {
+            width: 100%;
+        }
+
+        .thumbnail-row {
+            justify-content: center;
+        }
+
+        .thumbnail-row img {
+            width: 70px;
+            height: 70px;
+        }
+
+        .main-image {
+            height: 280px;
+        }
+
+    }
+
+</style>
+
+
+<div class="product-container">
+
+    <!-- Product Images -->
+
+    <div class="image-card">
+
+        {% if images %}
+
+        <img
+            id="mainImage"
+            class="main-image"
+            src="{{ url_for('static', filename=images[0]) }}"
+            alt="{{ product.product }}"
+        >
+
+        <div class="thumbnail-row">
+
+            {% for img in images %}
+
+            <img
+                src="{{ url_for('static', filename=img) }}"
+                onclick="changeImage(this)"
+                alt="Product Image"
+            >
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="no-image">
+            No Image Available
+        </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- Product Information -->
+
+    <div class="details-card">
+
+        <h1 class="product-title">
+            {{ product.product }}
+        </h1>
+
+        <div class="price">
+            ₹{{ product.price }}
+        </div>
+
+
+        <!-- Product Badges -->
+
+        <div class="badges">
+
+            {% if product.quantity > 0 %}
+
+            <span class="badge stock">
+                ✓ In Stock
+            </span>
+
+            {% else %}
+
+            <span class="badge out-stock">
+                Currently Unavailable
+            </span>
+
+            {% endif %}
+
+            <span class="badge category">
+                {{ product.category }}
+            </span>
+
+        </div>
+
+
+        <!-- Product Description -->
+
+        <h3 class="description-title">
+            Product Description
+        </h3>
+
+        <p class="description">
+            {{ product.product_details }}
+        </p>
+
+
+        <!-- Product Actions -->
+
+        <div class="product-actions">
+
+            {% if product.quantity > 0 %}
+
+            <form
+                action="{{ url_for('add_to_cart') }}"
+                method="POST"
+            >
+
+                <input
+                    type="hidden"
+                    name="product_id"
+                    value="{{ product.product_id }}"
+                >
+
+                <button
+                    type="submit"
+                    class="cart-btn"
+                >
+                    🛒 Add to Cart
+                </button>
+
+            </form>
+
+
+            <form
+                action="{{ url_for('address') }}"
+                method="GET"
+            >
+
+                <input
+                    type="hidden"
+                    name="product_id"
+                    value="{{ product.product_id }}"
+                >
+
+                <button
+                    type="submit"
+                    class="buy-btn"
+                >
+                    ⚡ Buy Now
+                </button>
+
+            </form>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- Back Button -->
+
+        <div class="back-area">
+
+            <a
+                href="{{ url_for('user_dashboard') }}"
+                class="back-btn"
+            >
+                ← Continue Shopping
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Image Thumbnail Script -->
+
+<script>
+
+    function changeImage(element) {
+
+        const mainImage = document.getElementById("mainImage");
+
+        if (mainImage) {
+
+            mainImage.src = element.src;
+
+            document.querySelectorAll(".thumbnail-row img").forEach(function(img) {
+
+                img.classList.remove("active");
+
+            });
+
+            element.classList.add("active");
+
+        }
+
+    }
+
+
+    document.addEventListener("DOMContentLoaded", function() {
+
+        const first = document.querySelector(".thumbnail-row img");
+
+        if (first) {
+
+            first.classList.add("active");
+
+        }
+
+    });
 
 </script>
 

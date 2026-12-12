@@ -1,3 +1,16 @@
+import os
+import sqlite3
+import uuid
+import random
+import string
+import datetime
+import logging
+import shutil
+from decimal import Decimal, ROUND_HALF_UP
+from datetime import timedelta
+
+import razorpay
+from dotenv import load_dotenv
 from flask import (
     Flask,
     request,
@@ -5,66 +18,59 @@ from flask import (
     url_for,
     render_template,
     session,
-    flash
+    flash,
 )
-
-import sqlite3
-import os
-import uuid
-import random
-import string
-import datetime
-import logging
-import shutil
-
-from datetime import timedelta
-
-from dotenv import load_dotenv
-
 from flask_bcrypt import Bcrypt
 from flask_mail import Mail, Message
-
 from werkzeug.utils import secure_filename
 
-import razorpay
+# Load .env BEFORE reading any environment variables.
 load_dotenv(override=True)
 
-
 ecom = Flask(__name__)
-
-ecom.secret_key = os.getenv("SECRET_KEY")
+ecom.secret_key = os.getenv("SECRET_KEY") or "dev-only-change-this-secret-key"
 ecom.permanent_session_lifetime = timedelta(days=7)
+
+# Razorpay TEST MODE credentials only. Never expose the secret in HTML/JS.
+RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()
+RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
+razorpay_client = None
+if RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET:
+    razorpay_client = razorpay.Client(
+        auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET)
+    )
+
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s"
-)
-connect_db = sqlite3.connect(
-    "ecom.db",
-    check_same_thread=False
+    format="%(asctime)s - %(levelname)s - %(message)s",
 )
 
+connect_db = sqlite3.connect("ecom.db", check_same_thread=False)
 cursor = connect_db.cursor()
-bcrypt = Bcrypt(ecom)
 
+bcrypt = Bcrypt(ecom)
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
-
-ADMIN_PASSWORD_HASH = bcrypt.generate_password_hash(
-    ADMIN_PASSWORD
-).decode("utf-8")
-razorpay_client = razorpay.Client(
-    auth=(
-        os.getenv("RAZORPAY_KEY"),
-        os.getenv("RAZORPAY_SECRET")
-    )
+ADMIN_PASSWORD_HASH = (
+    bcrypt.generate_password_hash(ADMIN_PASSWORD).decode("utf-8")
+    if ADMIN_PASSWORD else None
 )
-ecom.config["MAIL_SERVER"] = os.getenv("MAIL_SERVER")
-ecom.config["MAIL_PORT"] = int(os.getenv("MAIL_PORT"))
-ecom.config["MAIL_USE_TLS"] = os.getenv("MAIL_USE_TLS") == "True"
+
+
+ecom.config["MAIL_SERVER"] = "smtp.gmail.com"
+ecom.config["MAIL_PORT"] = 587
+ecom.config["MAIL_USE_TLS"] = True
+ecom.config["MAIL_USE_SSL"] = False
+
 ecom.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
 ecom.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
 
+ecom.config["MAIL_DEFAULT_SENDER"] = (
+    os.getenv("MAIL_USERNAME")
+)
+
 mail = Mail(ecom)
+
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
@@ -134,6 +140,9 @@ def get_product_image(product_id):
             return f"images/{product_id}/{files[0]}"
 
     return "images/default.png"
+
+
+
 @ecom.route("/")
 def home():
 
@@ -424,17 +433,14 @@ def admin_login():
         password = request.form.get("admin_password", "").strip()
 
         # Check username
-        if username != ADMIN_USERNAME:
+        if not ADMIN_USERNAME or not ADMIN_PASSWORD_HASH or username != ADMIN_USERNAME:
             return render_template(
                 "admin_form.html",
-                note="Invalid username."
+                note="Admin login is not configured or username is invalid."
             )
 
         # Check password
-        if not bcrypt.check_password_hash(
-            ADMIN_PASSWORD_HASH,
-            password
-        ):
+        if not bcrypt.check_password_hash(ADMIN_PASSWORD_HASH, password):
             return render_template(
                 "admin_form.html",
                 note="Invalid password."
@@ -999,261 +1005,518 @@ def decrease_quantity(product_id):
     session.modified = True
 
     return redirect(url_for("view_cart"))
+
+
+
+
+def _clear_pending_payment_session():
+    """Remove temporary checkout/payment data without logging the user out."""
+    for key in (
+        "items_to_purchase",
+        "razorpay_order_id",
+        "razorpay_expected_amount_paise",
+        "razorpay_amount_display",
+        "checkout_is_buy_now",
+    ):
+        session.pop(key, None)
+
+
+def _get_checkout_items():
+    """Build a fresh, server-priced cart/buy-now snapshot and validate stock."""
+    cart = session.get("cart", {})
+    buy_now_id = request.form.get("product_id") or request.args.get("product_id")
+    items_to_purchase = {str(buy_now_id): 1} if buy_now_id else cart
+
+    if not items_to_purchase:
+        return None, None, "Your cart is empty."
+
+    total_amount = Decimal("0.00")
+    valid_items = {}
+
+    for product_id, quantity in items_to_purchase.items():
+        try:
+            quantity = int(quantity)
+        except (TypeError, ValueError):
+            return None, None, "Invalid product quantity."
+
+        if quantity <= 0:
+            return None, None, "Invalid product quantity."
+
+        cursor.execute(
+            "SELECT product, price, quantity FROM products WHERE product_id=?",
+            (str(product_id),),
+        )
+        product = cursor.fetchone()
+
+        if product is None:
+            return None, None, "A product in your order is unavailable."
+
+        product_name, product_price, available_quantity = product
+        available_quantity = int(available_quantity)
+        if available_quantity < quantity:
+            return None, None, (
+                f"Only {available_quantity} item(s) of {product_name} are available."
+            )
+
+        price = Decimal(str(product_price)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        total_amount += price * quantity
+        valid_items[str(product_id)] = quantity
+
+    if total_amount <= 0:
+        return None, None, "The order amount must be greater than zero."
+
+    return valid_items, total_amount, None
+
+
 @ecom.route("/checkout", methods=["GET", "POST"])
 def checkout():
-
-    # User Login Check
     if "profile_name" not in session:
         return redirect(url_for("user_login"))
 
-    # Address Check
     if "address" not in session:
         return redirect(url_for("address"))
 
-    cart = session.get("cart", {})
+    if not RAZORPAY_KEY_ID or not RAZORPAY_KEY_SECRET or razorpay_client is None:
+        return (
+            "Razorpay TEST credentials are missing. Add RAZORPAY_KEY_ID "
+            "and RAZORPAY_KEY_SECRET to your .env file, then restart Flask.",
+            500,
+        )
 
-    # Buy Now Product
-    buy_now_id = request.form.get("product_id") or request.args.get("product_id")
+    valid_items, total_amount, error = _get_checkout_items()
+    if error:
+        return error, 400
 
-    # Decide Purchase Items
-    if buy_now_id:
-        items_to_purchase = {buy_now_id: 1}
-    else:
-        items_to_purchase = cart
+    amount_paise = int(
+        (total_amount * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    )
+    amount_display = f"{total_amount:.2f}"
+    receipt = "ecom_" + uuid.uuid4().hex[:20]
 
-    if not items_to_purchase:
-        return redirect(url_for("user_dashboard"))
+    customer_address = session.get("address", {})
+    customer_name = str(
+        customer_address.get("name") or session.get("profile_name", "Customer")
+    ).strip()[:60]
+    customer_email = str(session.get("email", "")).strip()
+    customer_phone = str(customer_address.get("phone", "")).strip()
 
-    total_amount = 0
-    valid_items = {}
-
-    # Verify Products
-    for product_id, qty in items_to_purchase.items():
-
-        cursor.execute("""
-            SELECT
-                product,
-                price,
-                quantity
-            FROM products
-            WHERE product_id=?
-        """, (product_id,))
-
-        product = cursor.fetchone()
-
-        # Product Deleted
-        if product is None:
-            continue
-
-        product_name = product[0]
-        price = product[1]
-        available_quantity = product[2]
-
-        # Out Of Stock
-        if available_quantity <= 0:
-            return redirect(url_for("view_cart"))
-
-        # Quantity Exceeded
-        if qty > available_quantity:
-            return redirect(url_for("view_cart"))
-
-        total_amount += price * qty
-
-        valid_items[product_id] = qty
-
-    if not valid_items:
-        return redirect(url_for("view_cart"))
-
-    amount_in_paise = int(total_amount * 100)
+    if not customer_email:
+        return "Customer email is missing. Please log in again.", 400
 
     try:
-
-        razorpay_order = razorpay_client.order.create({
-
-            "amount": amount_in_paise,
-
+        razorpay_order = razorpay_client.order.create(data={
+            "amount": amount_paise,
             "currency": "INR",
-
-            "payment_capture": 1
-
+            "receipt": receipt,
+            "notes": {
+                "customer_email": customer_email,
+                "customer_name": customer_name,
+                "store": "Ecom.in",
+            },
         })
+    except Exception:
+        logging.exception("Unable to create Razorpay test order")
+        return "Unable to start payment right now. Please try again.", 502
 
-    except Exception as e:
-
-        print(e)
-
-        return "Unable to create payment order."
-
-    # Save Session
+    # Keep the expected order ID, items and amount on the server-side session.
     session["items_to_purchase"] = valid_items
     session["razorpay_order_id"] = razorpay_order["id"]
+    session["razorpay_expected_amount_paise"] = amount_paise
+    session["razorpay_amount_display"] = amount_display
+    session["checkout_is_buy_now"] = bool(
+        request.form.get("product_id") or request.args.get("product_id")
+    )
+    session.modified = True
 
     return render_template(
-
         "payment.html",
-
-        order_id=razorpay_order["id"],
-
-        amount=amount_in_paise,
-
-        key_id=os.getenv("RAZORPAY_KEY"),
-
-        user_email=session.get("email"),
-
-        name=session.get("profile_name")
-
+        razorpay_key_id=RAZORPAY_KEY_ID,
+        razorpay_order_id=razorpay_order["id"],
+        razorpay_amount=amount_paise,
+        amount_display=amount_display,
+        customer_name=customer_name,
+        customer_email=customer_email,
+        customer_phone=customer_phone,
     )
-@ecom.route("/payment_success", methods=["POST"])
-def payment_success():
+
+
+
+def process_razorpay_payment(payment_data):
 
     if "profile_name" not in session:
-        return redirect(url_for("user_login"))
+        return "Please log in again to complete your order.", 401
 
-    razorpay_order_id = request.form.get("razorpay_order_id")
-    razorpay_payment_id = request.form.get("razorpay_payment_id")
-    razorpay_signature = request.form.get("razorpay_signature")
+    if razorpay_client is None:
+        return "Razorpay is not configured on the server.", 500
 
+    payment_id = str(
+        payment_data.get("razorpay_payment_id", "")
+    ).strip()
+
+    posted_order_id = str(
+        payment_data.get("razorpay_order_id", "")
+    ).strip()
+
+    signature = str(
+        payment_data.get("razorpay_signature", "")
+    ).strip()
+
+    expected_order_id = session.get("razorpay_order_id")
+    expected_amount_paise = session.get(
+        "razorpay_expected_amount_paise"
+    )
+
+    if not all((
+        payment_id,
+        posted_order_id,
+        signature,
+        expected_order_id
+    )):
+        return "Payment verification details are incomplete.", 400
+
+    # Verify the order ID against the server-side session.
+    if posted_order_id != expected_order_id:
+        return "Razorpay order ID mismatch. Please retry checkout.", 400
+
+    # Verify Razorpay payment signature.
     try:
-
-        # Verify Razorpay Signature
         razorpay_client.utility.verify_payment_signature({
-            "razorpay_order_id": razorpay_order_id,
-            "razorpay_payment_id": razorpay_payment_id,
-            "razorpay_signature": razorpay_signature
+            "razorpay_order_id": expected_order_id,
+            "razorpay_payment_id": payment_id,
+            "razorpay_signature": signature,
         })
 
-    except Exception as e:
+    except Exception:
+        logging.exception("Razorpay signature verification failed")
 
-        print("Payment Verification Failed:", e)
+        return (
+            "Payment signature verification failed. No order was placed.",
+            400
+        )
 
-        return redirect(url_for("payment_failed", data="Verification Failed"))
+    # Fetch payment details from Razorpay.
+    try:
+        payment = razorpay_client.payment.fetch(payment_id)
 
+        if str(payment.get("order_id")) != expected_order_id:
+            return "Payment is not linked to this checkout order.", 400
+
+        if int(payment.get("amount", -1)) != int(
+            expected_amount_paise
+        ):
+            return "Payment amount mismatch. Please contact support.", 400
+
+        if str(payment.get("currency", "")).upper() != "INR":
+            return "Payment currency mismatch.", 400
+
+        payment_status = str(
+            payment.get("status", "")
+        ).lower()
+
+        # Capture authorized payment.
+        if payment_status == "authorized":
+
+            payment = razorpay_client.payment.capture(
+                payment_id,
+                {
+                    "amount": int(expected_amount_paise),
+                    "currency": "INR"
+                }
+            )
+
+            payment_status = str(
+                payment.get("status", "")
+            ).lower()
+
+        if (
+            payment_status != "captured"
+            or not payment.get("captured", True)
+        ):
+            return (
+                "Payment has not been captured yet. No order was placed. "
+                "Please check your Razorpay test dashboard before retrying.",
+                400
+            )
+
+        # Get the email associated with the completed Razorpay payment.
+        # This is the email entered/used in Razorpay Checkout.
+        razorpay_customer_email = str(
+            payment.get("email") or ""
+        ).strip().lower()
+
+        if (
+            not razorpay_customer_email
+            or "@" not in razorpay_customer_email
+            or "." not in razorpay_customer_email.split("@")[-1]
+        ):
+            logging.error(
+                "Razorpay payment %s has no valid customer email.",
+                payment_id
+            )
+
+            return (
+                "Unable to retrieve a valid email from Razorpay. "
+                "Please contact support with Payment ID: "
+                + payment_id,
+                400
+            )
+
+    except Exception:
+        logging.exception(
+            "Unable to fetch/capture Razorpay payment"
+        )
+
+        return (
+            "We could not confirm the payment status. "
+            "Please contact support before retrying.",
+            502
+        )
+
+    # Prevent duplicate order creation.
+    cursor.execute(
+        "SELECT 1 FROM orders WHERE payment_id=? LIMIT 1",
+        (payment_id,)
+    )
+
+    if cursor.fetchone():
+        _clear_pending_payment_session()
+        return redirect(url_for("orders"))
+
+    # Get order information from the server-side session.
     items = session.get("items_to_purchase", {})
-    address = session.get("address")
+    address_details = session.get("address")
     profile_name = session.get("profile_name")
-    user_email = session.get("email")
 
-    if not items:
-        return redirect(url_for("view_cart"))
+    # IMPORTANT:
+    # Use the email returned by Razorpay instead of the login email.
+    user_email = razorpay_customer_email
+
+    if (
+        not items
+        or not address_details
+        or not profile_name
+        or not user_email
+    ):
+        return (
+            "Order details are missing. Please contact support "
+            "with payment ID: " + payment_id,
+            400
+        )
 
     final_order_id = None
     email_items = []
-    total_amount = 0
+    total_amount = 0.0
 
-    for product_id, qty in items.items():
+    try:
+        connect_db.execute("BEGIN IMMEDIATE")
 
-        cursor.execute("""
-            SELECT
-                product,
-                price,
-                quantity
-            FROM products
-            WHERE product_id=?
-        """, (product_id,))
+        # Re-check stock inside the database transaction.
+        products_to_order = []
 
-        product = cursor.fetchone()
+        for product_id, quantity in items.items():
 
-        if product is None:
-            continue
+            quantity = int(quantity)
 
-        product_name = product[0]
-        price = product[1]
-        available_quantity = product[2]
-
-        # Final Stock Check
-        if available_quantity < qty:
-            return redirect(url_for("view_cart"))
-
-        # Reduce Stock
-        cursor.execute("""
-            UPDATE products
-            SET quantity = quantity - ?
-            WHERE product_id=?
-        """,
-        (
-            qty,
-            product_id
-        ))
-
-        order_id = generate_order_id()
-        final_order_id = order_id
-
-        cursor.execute("""
-    INSERT INTO orders
-    (
-        order_id,
-        profile_name,
-        product_id,
-        price,
-        user_email,
-        product_name,
-        quantity,
-        address,
-        payment_id,
-        status
-    )
-    VALUES
-    (
-        ?,?,?,?,?,?,?,?,?,?
-    )
-    """,
-    (
-        order_id,
-        profile_name,
-        product_id,
-        price,
-        user_email,
-        product_name,
-        qty,
-        str(address),
-        razorpay_payment_id,
-        "Placed"
-    ))
-
-        total = price * qty
-        total_amount += total
-
-        email_items.append({
-
-            "name": product_name,
-
-            "qty": qty,
-
-            "price": price,
-
-            "total": total
-
-        })
-
-    connect_db.commit()
-
-    # Send Confirmation Email
-    if user_email and final_order_id:
-
-        try:
-
-            send_order_email(
-                user_email,
-                final_order_id,
-                profile_name,
-                email_items,
-                total_amount
+            cursor.execute(
+                """
+                SELECT product, price, quantity
+                FROM products
+                WHERE product_id=?
+                """,
+                (product_id,)
             )
 
-        except Exception as e:
+            product = cursor.fetchone()
 
-            print("Mail Error:", e)
+            if product is None:
+                raise ValueError(
+                    "A product in this order is no longer available."
+                )
 
-    # Clear Session
+            product_name = product[0]
+            product_price = float(product[1])
+            available_quantity = int(product[2])
+
+            if quantity <= 0 or available_quantity < quantity:
+                raise ValueError(
+                    f"Insufficient stock for {product_name}."
+                )
+
+            products_to_order.append({
+                "product_id": product_id,
+                "name": product_name,
+                "price": product_price,
+                "quantity": quantity
+            })
+
+        # Check again for duplicate payment.
+        cursor.execute(
+            """
+            SELECT 1
+            FROM orders
+            WHERE payment_id=?
+            LIMIT 1
+            """,
+            (payment_id,)
+        )
+
+        if cursor.fetchone():
+
+            connect_db.commit()
+            _clear_pending_payment_session()
+
+            return redirect(url_for("orders"))
+
+        # Save each product as an order and reduce stock.
+        for item in products_to_order:
+
+            cursor.execute(
+                """
+                UPDATE products
+                SET quantity = quantity - ?
+                WHERE product_id=?
+                AND quantity >= ?
+                """,
+                (
+                    item["quantity"],
+                    item["product_id"],
+                    item["quantity"]
+                )
+            )
+
+            if cursor.rowcount != 1:
+                raise ValueError(
+                    f"Stock update failed for {item['name']}."
+                )
+
+            order_id = generate_order_id()
+            final_order_id = order_id
+
+            cursor.execute(
+                """
+                INSERT INTO orders
+                (
+                    order_id,
+                    profile_name,
+                    product_id,
+                    price,
+                    user_email,
+                    product_name,
+                    quantity,
+                    address,
+                    payment_id,
+                    status
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    order_id,
+                    profile_name,
+                    item["product_id"],
+                    item["price"],
+                    user_email,
+                    item["name"],
+                    item["quantity"],
+                    str(address_details),
+                    payment_id,
+                    "Placed"
+                )
+            )
+
+            item_total = (
+                item["price"] * item["quantity"]
+            )
+
+            total_amount += item_total
+
+            email_items.append({
+                "name": item["name"],
+                "qty": item["quantity"],
+                "price": item["price"],
+                "total": item_total
+            })
+
+        connect_db.commit()
+
+    except Exception:
+
+        connect_db.rollback()
+
+        logging.exception(
+            "Razorpay order processing failed for payment %s",
+            payment_id
+        )
+
+        return (
+            "Payment was confirmed, but order processing failed. "
+            "Please contact support with Razorpay Payment ID: "
+            + payment_id,
+            500
+        )
+
+    # Send confirmation to the email returned by Razorpay.
+    
+    # Send confirmation to the updated Razorpay email.
+    if user_email and final_order_id:
+        email_sent = send_order_email(
+            user_email,
+            final_order_id,
+            profile_name,
+            email_items,
+            total_amount
+        )
+
+        if email_sent:
+            logging.info("Confirmation email sent successfully.")
+        else:
+            logging.error(
+                "Confirmation email failed for order %s",
+                final_order_id
+            )
+
+
+            logging.info(
+                "Order confirmation email sent to %s",
+                user_email
+            )
+
+        '''except Exception:
+            logging.exception(
+                "Order confirmation email could not be sent to %s",
+                user_email
+            )'''
+
+    # Clear cart and temporary checkout details.
     session.pop("cart", None)
-    session.pop("items_to_purchase", None)
     session.pop("address", None)
-    session.pop("razorpay_order_id", None)
+
+    _clear_pending_payment_session()
 
     return render_template(
-        "order_success.html",
-        order_no=final_order_id
+    "order_success.html",
+    order_no=final_order_id,
+    customer_email=user_email
+)
+
+
+@ecom.route("/razorpay/verify", methods=["POST"])
+def razorpay_verify():
+    return process_razorpay_payment(request.form)
+
+
+@ecom.route("/payment_failed", methods=["GET"])
+def payment_failed():
+    return render_template("payment_failed.html") if os.path.exists(
+        os.path.join(ecom.template_folder or "templates", "payment_failed.html")
+    ) else (
+        "<h2>Payment was not completed</h2>"
+        "<p>No order has been placed. You can try checkout again.</p>"
+        '<a href="/checkout">Try Again</a>'
     )
+
+
 @ecom.route("/cancel_order/<order_id>")
 def cancel_order(order_id):
 
@@ -1489,78 +1752,48 @@ def orders():
     )
 from flask_mail import Message
 
+
+
 def send_order_email(user_email, order_id, customer_name, items, total_amount):
+    try:
+        recipient_email = str(user_email or "").strip().lower()
+        sender_email = ecom.config.get("MAIL_DEFAULT_SENDER")
 
-    msg = Message(
-        subject=f"Order Confirmation - {order_id}",
-        sender=ecom.config["MAIL_USERNAME"],
-        recipients=[user_email]
-    )
+        if not recipient_email or not sender_email:
+            logging.error("Email recipient or sender is missing.")
+            return False
 
-    item_details = ""
+        msg = Message(
+            subject=f"Order Confirmation - {order_id}",
+            sender=sender_email,
+            recipients=[recipient_email]
+        )
 
-    for item in items:
-
-        item_details += f"""
-Product : {item['name']}
-Quantity: {item['qty']}
-Price   : ₹{item['price']}
-Total   : ₹{item['total']}
-
-"""
-
-    msg.body = f"""
+        msg.body = f"""
 Hello {customer_name},
-
-🎉 Thank you for shopping with Ecom.in!
 
 Your order has been placed successfully.
 
-====================================
+Order ID: {order_id}
+Total Amount: ₹{total_amount}
 
-Order ID : {order_id}
-
-====================================
-
-Ordered Products
-
-{item_details}
-
-====================================
-
-Grand Total : ₹{total_amount}
-
-====================================
-
-Your order is being processed.
-
-Thank you for choosing Ecom.in ❤️
-
-Regards,
-Ecom.in Team
+Thank you for shopping with Ecom.in!
 """
-
-    mail.send(msg)
-@ecom.route("/test_mail")
-def test_mail():
-
-    try:
-
-        msg = Message(
-            subject="Test Email",
-            sender=ecom.config["MAIL_USERNAME"],
-            recipients=["YOUR_EMAIL@gmail.com"]   # your email
-        )
-
-        msg.body = "This is a test email from Flask."
 
         mail.send(msg)
 
-        return "Mail Sent Successfully"
+        logging.info(
+            "Confirmation email successfully sent to %s",
+            recipient_email
+        )
 
-    except Exception as e:
+        return True
 
-        return f"Mail Error: {e}"
+    except Exception:
+        logging.exception("Order confirmation email failed.")
+        return False
+
+
 if __name__ == "__main__":
     
     ecom.run(debug=True)

@@ -3,408 +3,255 @@
 
 <head>
 
-<meta charset="UTF-8">
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}Ecom.in{% endblock %}</title>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #101c2d;
+            color: #ffffff;
+        }
+
+        /* Header */
+
+        header {
+            background: #17263a;
+            border-bottom: 2px solid #d6ad65;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .navbar {
+            max-width: 1450px;
+            width: 100%;
+            margin: auto;
+            padding: 16px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+        }
+
+        /* Logo */
+
+        .logo {
+            font-family: 'Manrope', sans-serif;
+            font-size: 27px;
+            font-weight: 800;
+            letter-spacing: -1px;
+            color: #ffffff;
+            text-decoration: none;
+        }
+
+        .logo span {
+            color: #d6ad65;
+        }
+
+        /* Navigation */
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            padding: 10px 14px;
+            text-decoration: none;
+            color: #d0d9e5;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: 6px;
+            transition: 0.3s;
+        }
+
+        .nav-links a:hover {
+            background: #263951;
+            color: #e4c17f;
+        }
+
+        .nav-links .cart-link {
+            background: #d6ad65;
+            color: #17263a;
+        }
+
+        .nav-links .cart-link:hover {
+            background: #e8c783;
+            color: #17263a;
+        }
+
+        .nav-links .logout-btn {
+            background: #633b40;
+            color: #ffffff;
+        }
 
-<meta name="viewport"
-content="width=device-width, initial-scale=1.0">
+        .nav-links .logout-btn:hover {
+            background: #82474d;
+            color: #ffffff;
+        }
 
-<title>
+        /* Main Content */
 
-{% block title %}
+        .page-content {
+            width: 100%;
+            max-width: 1450px;
+            margin: 0 auto;
+            padding: 32px 30px;
+            flex: 1;
+        }
 
-Ecom.in
+        /* Footer */
 
-{% endblock %}
+        footer {
+            margin-top: auto;
+            background: #17263a;
+            border-top: 1px solid rgba(214, 173, 101, 0.45);
+            color: #aab8c9;
+            text-align: center;
+            padding: 20px;
+            font-size: 12px;
+        }
 
-</title>
+        /* Tablet Responsive */
 
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
-rel="stylesheet">
+        @media (max-width: 850px) {
 
-<style>
+            .navbar {
+                flex-direction: column;
+                padding: 16px 20px;
+                gap: 12px;
+            }
 
-*{
+            .nav-links {
+                justify-content: center;
+            }
 
-margin:0;
+            .page-content {
+                padding: 24px 20px;
+            }
 
-padding:0;
+        }
 
-box-sizing:border-box;
+        /* Mobile Responsive */
 
-}
+        @media (max-width: 550px) {
 
-html{
+            .nav-links {
+                width: 100%;
+                justify-content: center;
+                gap: 5px;
+            }
 
-scroll-behavior:smooth;
+            .nav-links a {
+                font-size: 12px;
+                padding: 9px 10px;
+            }
 
-}
+            .logo {
+                font-size: 24px;
+            }
 
-body{
+            .page-content {
+                padding: 20px 14px;
+            }
 
-font-family:'Poppins',sans-serif;
+        }
 
-min-height:100vh;
+    </style>
 
-display:flex;
-
-flex-direction:column;
-
-overflow-x:hidden;
-
-background:
-radial-gradient(circle at top left,
-rgba(124,58,237,.45),
-transparent 35%),
-
-radial-gradient(circle at bottom right,
-rgba(59,130,246,.45),
-transparent 35%),
-
-linear-gradient(
-135deg,
-#0f172a,
-#1e293b,
-#312e81);
-
-background-attachment:fixed;
-
-}
-
-header{
-
-position:sticky;
-
-top:0;
-
-z-index:1000;
-
-background:rgba(255,255,255,.08);
-
-backdrop-filter:blur(18px);
-
-border-bottom:1px solid rgba(255,255,255,.12);
-
-}
-
-.navbar{
-
-max-width:1450px;
-
-margin:auto;
-
-padding:18px 25px;
-
-display:flex;
-
-justify-content:space-between;
-
-align-items:center;
-
-gap:20px;
-
-}
-
-.logo{
-
-font-size:30px;
-
-font-weight:700;
-
-color:white;
-
-text-decoration:none;
-
-}
-
-.logo span{
-
-color:#60a5fa;
-
-}
-
-.nav-links{
-
-display:flex;
-
-align-items:center;
-
-gap:15px;
-
-flex-wrap:wrap;
-
-}
-
-.nav-links a{
-
-text-decoration:none;
-
-color:white;
-
-padding:10px 18px;
-
-border-radius:50px;
-
-font-size:15px;
-
-font-weight:600;
-
-transition:.3s;
-
-}
-
-.nav-links a:hover{
-
-background:rgba(255,255,255,.12);
-
-}
-
-.cart-link{
-
-background:linear-gradient(
-135deg,
-#facc15,
-#f59e0b);
-
-color:black !important;
-
-}
-
-.logout-btn{
-
-border:none;
-
-cursor:pointer;
-
-padding:10px 22px;
-
-border-radius:50px;
-
-font-size:15px;
-
-font-weight:600;
-
-color:white;
-
-background:linear-gradient(
-135deg,
-#ef4444,
-#dc2626);
-
-transition:.3s;
-
-}
-
-.logout-btn:hover{
-
-transform:translateY(-3px);
-
-box-shadow:0 12px 28px rgba(0,0,0,.35);
-
-}
-
-.page-content{
-
-flex:1;
-
-max-width:1450px;
-
-width:100%;
-
-margin:auto;
-
-padding:30px;
-
-}
-main{
-
-width:100%;
-
-}
-
-footer{
-
-margin-top:auto;
-
-background:rgba(255,255,255,.08);
-
-backdrop-filter:blur(15px);
-
-border-top:1px solid rgba(255,255,255,.12);
-
-color:white;
-
-text-align:center;
-
-padding:18px;
-
-font-size:15px;
-
-}
-.logout-btn{
-
-    display:inline-block;
-
-    text-decoration:none;
-
-    text-align:center;
-
-    border:none;
-
-    cursor:pointer;
-
-    padding:10px 22px;
-
-    border-radius:50px;
-
-    font-size:15px;
-
-    font-weight:600;
-
-    color:white;
-
-    background:linear-gradient(135deg,#ef4444,#dc2626);
-
-    transition:.3s;
-
-}
-
-.logout-btn:hover{
-
-    transform:translateY(-3px);
-
-    box-shadow:0 12px 28px rgba(0,0,0,.35);
-
-}
-
-@media(max-width:900px){
-
-.navbar{
-
-flex-direction:column;
-
-padding:18px;
-
-}
-
-.nav-links{
-
-justify-content:center;
-
-width:100%;
-
-}
-
-.page-content{
-
-padding:20px;
-
-}
-
-}
-
-@media(max-width:600px){
-
-.logo{
-
-font-size:24px;
-
-}
-
-.nav-links{
-
-flex-direction:column;
-
-width:100%;
-
-}
-
-.nav-links a{
-
-width:100%;
-
-text-align:center;
-
-}
-
-.logout-btn{
-
-width:100%;
-
-}
-
-}
-
-</style>
+    {% block extra_head %}{% endblock %}
 
 </head>
 
+
 <body>
 
-<header>
+    <!-- Header -->
 
-<div class="navbar">
+    <header>
 
-<a
-href="{{ url_for('user_dashboard') }}"
-class="logo">
+        <div class="navbar">
 
-Ecom<span>.in</span>
+            <a
+                href="{{ url_for('user_dashboard') }}"
+                class="logo"
+            >
+                Ecom<span>.in</span>
+            </a>
 
-</a>
 
-<div class="nav-links">
+            <!-- Navigation Links -->
 
-<a
-href="{{ url_for('user_dashboard') }}">
+            <nav class="nav-links">
 
-🏠 Home
+                <a href="{{ url_for('user_dashboard') }}">
+                    Home
+                </a>
 
-</a>
-<a
-href="{{ url_for('view_cart') }}"
-class="cart-link">
+                <a
+                    href="{{ url_for('view_cart') }}"
+                    class="cart-link"
+                >
+                    Cart ({{ session.get('cart', {}).values()|sum }})
+                </a>
 
-🛒 Cart ({{ session.get('cart', {}).values()|sum }})
+                <a href="{{ url_for('orders') }}">
+                    My Orders
+                </a>
 
-</a>
+                <a
+                    href="{{ url_for('logout') }}"
+                    class="logout-btn"
+                >
+                    Logout
+                </a>
 
-<a
-href="{{ url_for('orders') }}">
+            </nav>
 
-📦 My Orders
+        </div>
 
-</a>
+    </header>
 
-<a href="{{ url_for('logout') }}" class="logout-btn">
-    🚪 Logout
-</a>
 
-</div>
+    <!-- Main Content -->
 
-</div>
+    <main class="page-content">
 
-</header>
+        {% block content %}{% endblock %}
 
-<main>
+    </main>
 
-<div class="page-content">
 
-{% block content %}
-{% endblock %}
+    <!-- Footer -->
 
-</div>
+    {% block footer %}
 
-</main>
+    <footer>
+        © 2026 Ecom.in. Secure shopping, made simple.
+    </footer>
 
-{% block footer %}
-
-<footer>
-
-    © 2026 Ecom.in | Secure Shopping | All Rights Reserved
-
-</footer>
-
-{% endblock %}
+    {% endblock %}
 
 </body>
 

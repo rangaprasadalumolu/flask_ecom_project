@@ -1,296 +1,397 @@
 {% extends "welcome.html" %}
 
-{% block title %}Admin Login{% endblock %}
+{% block title %}Admin Sign In | Ecom.in{% endblock %}
 
-{% block content %}
+{% block extra_head %}
 
 <style>
 
-.login-wrapper{
-
-    display:flex;
-
-    justify-content:center;
-
-    align-items:center;
-
-    min-height:75vh;
-
-}
-
-.login-card{
-
-    width:100%;
-
-    max-width:420px;
-
-    background:rgba(255,255,255,.10);
-
-    backdrop-filter:blur(20px);
-
-    border:1px solid rgba(255,255,255,.15);
-
-    border-radius:25px;
-
-    padding:40px;
-
-    box-shadow:0 20px 45px rgba(0,0,0,.35);
-
-    animation:fadeUp .7s ease;
-
-}
-
-@keyframes fadeUp{
-
-from{
-
-opacity:0;
-
-transform:translateY(30px);
-
-}
-
-to{
-
-opacity:1;
-
-transform:translateY(0);
-
-}
-
-}
-
-.login-card h2{
-
-    color:white;
-
-    text-align:center;
-
-    margin-bottom:30px;
-
-    font-size:32px;
-
-}
-
-.input-group{
-
-    margin-bottom:20px;
-
-}
-
-.input-group label{
-
-    display:block;
-
-    color:white;
-
-    font-weight:600;
-
-    margin-bottom:8px;
-
-}
-
-.input-group input{
-
-    width:100%;
-
-    padding:14px;
-
-    border:none;
-
-    outline:none;
-
-    border-radius:12px;
-
-    font-size:15px;
-
-}
-
-.password-box{
-
-    position:relative;
-
-}
-
-.password-box input{
-
-    padding-right:55px;
-
-}
-
-.toggle-password{
-
-    position:absolute;
-
-    right:15px;
-
-    top:50%;
-
-    transform:translateY(-50%);
-
-    cursor:pointer;
-
-    color:#555;
-
-    user-select:none;
-
-}
-
-.login-btn{
-
-    width:100%;
-
-    padding:15px;
-
-    border:none;
-
-    border-radius:50px;
-
-    cursor:pointer;
-
-    font-size:16px;
-
-    font-weight:bold;
-
-    color:white;
-
-    background:linear-gradient(135deg,#2563eb,#1d4ed8);
-
-    transition:.35s;
-
-}
-
-.login-btn:hover{
-
-    transform:translateY(-3px);
-
-    box-shadow:0 12px 25px rgba(0,0,0,.35);
-
-}
-
-.error{
-
-    margin-top:18px;
-
-    text-align:center;
-
-    color:#fecaca;
-
-    font-weight:600;
-
-}
+    /* Main Login Layout */
+
+    .main-area {
+        max-width: 1100px;
+    }
+
+    .admin-login-layout {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 430px;
+        background: #ffffff;
+        border: 1px solid #e2e6ed;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Left Introduction Panel */
+
+    .admin-intro {
+        padding: 55px;
+        background: #17263a;
+        color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 510px;
+    }
+
+    .admin-kicker {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: #d6ad65;
+        margin-bottom: 22px;
+    }
+
+    .admin-intro h1 {
+        color: #ffffff;
+        font-size: 37px;
+        line-height: 1.3;
+        font-weight: 600;
+        margin-bottom: 18px;
+    }
+
+    .admin-intro p {
+        font-size: 14px;
+        line-height: 1.8;
+        color: #c5d0df;
+        max-width: 390px;
+    }
+
+    .admin-side-note {
+        margin-top: 45px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+        font-size: 12px;
+        color: #d6ad65;
+    }
+
+    /* Login Form */
+
+    .login-form-panel {
+        padding: 45px 38px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: #ffffff;
+    }
+
+    .login-form-panel h2 {
+        color: #17263a;
+        font-size: 25px;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    .form-subtitle {
+        color: #8490a0;
+        font-size: 13px;
+        margin-bottom: 30px;
+        line-height: 1.6;
+    }
+
+    /* Input Fields */
+
+    .field {
+        margin-bottom: 20px;
+    }
+
+    .field label {
+        display: block;
+        color: #35445a;
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 9px;
+    }
+
+    .field input {
+        width: 100%;
+        height: 47px;
+        padding: 0 13px;
+        border: 1px solid #dce2e9;
+        border-radius: 6px;
+        background: #f8fafc;
+        color: #17263a;
+        font-size: 13px;
+        outline: none;
+        transition: 0.3s;
+    }
+
+    .field input:focus {
+        border-color: #d6ad65;
+        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(214, 173, 101, 0.15);
+    }
+
+    .field input::placeholder {
+        color: #9aa5b4;
+    }
+
+    /* Password Visibility */
+
+    .password-wrap {
+        position: relative;
+    }
+
+    .password-wrap input {
+        padding-right: 65px;
+    }
+
+    .toggle-password {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: none;
+        background: none;
+        color: #a47b38;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .toggle-password:hover {
+        color: #17263a;
+    }
+
+    /* Submit Button */
+
+    .submit-btn {
+        width: 100%;
+        height: 48px;
+        background: #d6ad65;
+        color: #17263a;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 5px;
+        transition: 0.3s;
+    }
+
+    .submit-btn:hover {
+        background: #e8c783;
+    }
+
+    /* Error Message */
+
+    .error {
+        margin-top: 16px;
+        padding: 12px;
+        background: #fff0f0;
+        border: 1px solid #f4d2d2;
+        border-radius: 6px;
+        color: #b42318;
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    /* Back Home */
+
+    .back-home {
+        display: inline-block;
+        margin-top: 23px;
+        text-align: center;
+        color: #64748b;
+        font-size: 12px;
+        text-decoration: none;
+        transition: 0.3s;
+    }
+
+    .back-home:hover {
+        color: #a47b38;
+    }
+
+    /* Responsive Design */
+
+    @media (max-width: 760px) {
+
+        .admin-login-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .admin-intro {
+            min-height: 240px;
+            padding: 32px;
+        }
+
+        .admin-intro h1 {
+            font-size: 28px;
+        }
+
+        .admin-side-note {
+            margin-top: 22px;
+        }
+
+        .login-form-panel {
+            padding: 35px 25px;
+        }
+
+    }
+
+    @media (max-width: 450px) {
+
+        .admin-intro {
+            padding: 25px;
+        }
+
+        .admin-intro h1 {
+            font-size: 24px;
+        }
+
+        .login-form-panel {
+            padding: 30px 20px;
+        }
+
+    }
 
 </style>
 
-<div class="login-wrapper">
+{% endblock %}
 
-<div class="login-card">
 
-<h2>
+{% block content %}
 
-🔐 Admin Login
+<div class="admin-login-layout">
 
-</h2>
+    <!-- Admin Introduction -->
 
-<form action="/admin_login" method="post">
+    <section class="admin-intro">
 
-<div class="input-group">
+        <div class="admin-kicker">
+            ECOM.IN / MANAGEMENT
+        </div>
 
-<label>
+        <h1>
+            Manage your store with confidence.
+        </h1>
 
-Admin Name
+        <p>
+            Sign in to access the administration area and manage
+            your products, inventory and store operations.
+        </p>
 
-</label>
+        <div class="admin-side-note">
+            Authorised personnel only
+        </div>
 
-<input
+    </section>
 
-type="text"
 
-name="admin_name"
+    <!-- Admin Login Form -->
 
-placeholder="Enter admin username"
+    <section class="login-form-panel">
 
-required>
+        <h2>
+            Admin Sign In
+        </h2>
+
+        <p class="form-subtitle">
+            Enter your administrator credentials to continue.
+        </p>
+
+
+        <form action="{{ url_for('admin_login') }}" method="POST">
+
+            <!-- Admin Username -->
+
+            <div class="field">
+
+                <label for="admin_name">
+                    Admin Name
+                </label>
+
+                <input
+                    type="text"
+                    id="admin_name"
+                    name="admin_name"
+                    placeholder="Enter admin username"
+                    autocomplete="username"
+                    required
+                >
+
+            </div>
+
+
+            <!-- Admin Password -->
+
+            <div class="field">
+
+                <label for="password">
+                    Password
+                </label>
+
+                <div class="password-wrap">
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="admin_password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="toggle-password"
+                        onclick="togglePassword()"
+                    >
+                        Show
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- Submit Button -->
+
+            <button type="submit" class="submit-btn">
+                Sign In to Admin
+            </button>
+
+
+            <!-- Error Message -->
+
+            {% if note %}
+
+            <div class="error" role="alert">
+                {{ note }}
+            </div>
+
+            {% endif %}
+
+        </form>
+
+
+        <!-- Back to Home -->
+
+        <a href="/" class="back-home">
+            ← Back to Ecom.in Home
+        </a>
+
+    </section>
 
 </div>
 
-<div class="input-group">
-
-<label>
-
-Password
-
-</label>
-
-<div class="password-box">
-
-<input
-
-type="password"
-
-id="password"
-
-name="admin_password"
-
-placeholder="Enter password"
-
-required>
-
-<span
-
-class="toggle-password"
-
-onclick="togglePassword()">
-
-👁️
-
-</span>
-
-</div>
-
-</div>
-
-<button
-type="submit"
-class="login-btn">
-
-Login
-
-</button>
-
-{% if note %}
-
-<div class="error">
-
-{{ note }}
-
-</div>
-
-{% endif %}
-
-</form>
-
-</div>
-
-</div>
 
 <script>
 
-function togglePassword(){
+    function togglePassword() {
 
-const input=document.getElementById("password");
+        const input = document.getElementById("password");
 
-if(input.type==="password"){
+        const button = document.querySelector(".toggle-password");
 
-input.type="text";
+        const showing = input.type === "password";
 
-}else{
+        input.type = showing ? "text" : "password";
 
-input.type="password";
+        button.textContent = showing ? "Hide" : "Show";
 
-}
-
-}
+    }
 
 </script>
 

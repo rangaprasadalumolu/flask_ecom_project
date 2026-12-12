@@ -1,371 +1,243 @@
+
 {% extends "user_base.html" %}
 
-{% block title %}Order Confirmed{% endblock %}
+{% block title %}Order Confirmed | Ecom.in{% endblock %}
 
 {% block content %}
 
 <style>
-
-.success-wrapper{
-
-    display:flex;
-
-    justify-content:center;
-
-    align-items:center;
-
-    min-height:80vh;
-
-}
-
-.success-card{
-
-    width:100%;
-
-    max-width:700px;
-
-    background:rgba(255,255,255,.10);
-
-    backdrop-filter:blur(20px);
-
-    border:1px solid rgba(255,255,255,.15);
-
-    border-radius:30px;
-
-    padding:50px;
-
-    text-align:center;
-
-    box-shadow:0 20px 45px rgba(0,0,0,.35);
-
-    animation:popUp .7s ease;
-
-}
-
-@keyframes popUp{
-
-from{
-
-opacity:0;
-
-transform:translateY(30px) scale(.95);
-
-}
-
-to{
-
-opacity:1;
-
-transform:translateY(0) scale(1);
-
-}
-
-}
-
-.success-icon{
-
-    width:120px;
-
-    height:120px;
-
-    margin:auto;
-
-    border-radius:50%;
-
-    display:flex;
-
-    justify-content:center;
-
-    align-items:center;
-
-    background:linear-gradient(135deg,#16a34a,#22c55e);
-
-    font-size:60px;
-
-    color:white;
-
-    box-shadow:0 15px 35px rgba(34,197,94,.40);
-
-}
-
-.success-card h1{
-
-    color:white;
-
-    margin-top:25px;
-
-    font-size:38px;
-
-}
-
-.success-card p{
-
-    color:#dbeafe;
-
-    font-size:18px;
-
-    margin-top:15px;
-
-    line-height:1.8;
-
-}
-
-.order-box{
-
-    margin:35px 0;
-
-    padding:25px;
-
-    border-radius:18px;
-
-    background:rgba(255,255,255,.08);
-
-    border:1px dashed rgba(255,255,255,.30);
-
-}
-
-.order-title{
-
-    color:#bfdbfe;
-
-    font-size:16px;
-
-    margin-bottom:10px;
-
-}
-
-.order-number{
-
-    color:#22c55e;
-
-    font-size:28px;
-
-    font-weight:bold;
-
-    font-family:monospace;
-
-    letter-spacing:2px;
-
-}
-
-.email-box{
-
-    margin-bottom:35px;
-
-    color:#dbeafe;
-
-    line-height:1.8;
-
-}
-
-.email-box strong{
-
-    color:white;
-
-}
-
-.button-group{
-
-    display:flex;
-
-    justify-content:center;
-
-    gap:18px;
-
-    flex-wrap:wrap;
-
-}
-
-.home-btn{
-
-    text-decoration:none;
-
-    padding:15px 30px;
-
-    border-radius:50px;
-
-    color:white;
-
-    font-weight:bold;
-
-    background:linear-gradient(135deg,#2563eb,#4f46e5);
-
-    transition:.35s;
-
-}
-
-.home-btn:hover{
-
-    transform:translateY(-4px);
-
-    box-shadow:0 15px 30px rgba(0,0,0,.35);
-
-}
-
-.order-btn{
-
-    text-decoration:none;
-
-    padding:15px 30px;
-
-    border-radius:50px;
-
-    color:white;
-
-    font-weight:bold;
-
-    background:linear-gradient(135deg,#16a34a,#15803d);
-
-    transition:.35s;
-
-}
-
-.order-btn:hover{
-
-    transform:translateY(-4px);
-
-    box-shadow:0 15px 30px rgba(0,0,0,.35);
-
-}
-
-@media(max-width:700px){
-
-.success-card{
-
-padding:30px 20px;
-
-}
-
-.success-card h1{
-
-font-size:30px;
-
-}
-
-.order-number{
-
-font-size:22px;
-
-}
-
-.button-group{
-
-flex-direction:column;
-
-}
-
-.home-btn,
-
-.order-btn{
-
-width:100%;
-
-}
-
-}
-
+    .success-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 78vh;
+        padding: 35px 15px;
+    }
+
+    .success-card {
+        width: 100%;
+        max-width: 680px;
+        background: #17263a;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 45px;
+        text-align: center;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+        animation: popUp 0.6s ease;
+    }
+
+    @keyframes popUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .success-icon {
+        width: 100px;
+        height: 100px;
+        margin: auto;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #1d704d;
+        border: 5px solid rgba(112, 214, 160, 0.20);
+        font-size: 48px;
+        color: white;
+        transition: transform 0.3s ease;
+    }
+
+    .success-card h1 {
+        color: #ffffff;
+        margin-top: 25px;
+        font-size: 32px;
+        font-weight: 700;
+    }
+
+    .success-card p {
+        color: #b8c5d6;
+        font-size: 14px;
+        margin-top: 14px;
+        line-height: 1.8;
+    }
+
+    .success-card p strong {
+        color: #e4c17f;
+    }
+
+    .order-box {
+        margin: 30px 0;
+        padding: 25px;
+        border-radius: 8px;
+        background: #203148;
+        border: 1px dashed rgba(214, 173, 101, 0.50);
+    }
+
+    .order-title {
+        color: #b8c5d6;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+
+    .order-number {
+        color: #e4c17f;
+        font-size: 26px;
+        font-weight: 700;
+        font-family: monospace;
+        letter-spacing: 2px;
+        overflow-wrap: anywhere;
+    }
+
+    .email-box {
+        margin-bottom: 30px;
+        color: #b8c5d6;
+        font-size: 13px;
+        line-height: 1.8;
+        overflow-wrap: anywhere;
+    }
+
+    .email-box strong {
+        color: #e4c17f;
+    }
+
+    .button-group {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .home-btn,
+    .order-btn {
+        text-decoration: none;
+        padding: 14px 25px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 700;
+        transition: 0.3s;
+    }
+
+    .home-btn {
+        color: #17263a;
+        background: #d6ad65;
+        border: 1px solid #d6ad65;
+    }
+
+    .home-btn:hover {
+        background: #e8c783;
+    }
+
+    .order-btn {
+        color: #ffffff;
+        background: #263951;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .order-btn:hover {
+        background: #344a65;
+    }
+
+    @media (max-width: 600px) {
+        .success-card {
+            padding: 30px 20px;
+        }
+
+        .success-card h1 {
+            font-size: 26px;
+        }
+
+        .order-number {
+            font-size: 21px;
+        }
+
+        .button-group {
+            flex-direction: column;
+        }
+
+        .home-btn,
+        .order-btn {
+            width: 100%;
+            box-sizing: border-box;
+        }
+    }
 </style>
 
 <div class="success-wrapper">
 
-<div class="success-card">
+    <div class="success-card">
 
-<div class="success-icon">
+        <div class="success-icon">
+            ✓
+        </div>
 
-✅
+        <h1>Order Confirmed!</h1>
 
-</div>
+        <p>
+            Thank you for shopping with <strong>Ecom.in</strong>.
+            <br>
+            Your payment was successful and your order has been placed.
+        </p>
 
-<h1>
+        <div class="order-box">
 
-Order Confirmed!
+            <div class="order-title">
+                ORDER NUMBER
+            </div>
 
-</h1>
+            <div class="order-number">
+                {{ order_no }}
+            </div>
 
-<p>
+        </div>
 
-Thank you for shopping with <strong>Ecom.in</strong>.
+        <div class="email-box">
 
-<br>
+            A confirmation email has been sent to
 
-Your payment was successful and your order has been placed.
+            <br>
 
-</p>
+            <strong>{{ customer_email }}</strong>
 
-<div class="order-box">
+        </div>
 
-<div class="order-title">
+        <div class="button-group">
 
-Order Number
+            <a href="{{ url_for('user_dashboard') }}" class="home-btn">
+                🛍 Continue Shopping
+            </a>
 
-</div>
+            <a href="{{ url_for('view_cart') }}" class="order-btn">
+                📦 View Cart
+            </a>
 
-<div class="order-number">
+        </div>
 
-{{ order_no }}
-
-</div>
-
-</div>
-
-<div class="email-box">
-
-A confirmation email has been sent to
-
-<br>
-
-<strong>{{ session['email'] }}</strong>
-
-</div>
-
-<div class="button-group">
-
-<a
-
-href="{{ url_for('user_dashboard') }}"
-
-class="home-btn">
-
-🛍 Continue Shopping
-
-</a>
-
-<a
-
-href="{{ url_for('view_cart') }}"
-
-class="order-btn">
-
-📦 View Cart
-
-</a>
-
-</div>
-
-</div>
+    </div>
 
 </div>
 
 <script>
+    document.addEventListener("DOMContentLoaded", function() {
 
-document.addEventListener("DOMContentLoaded",function(){
+        const icon = document.querySelector(".success-icon");
 
-const icon=document.querySelector(".success-icon");
+        if (icon) {
+            icon.addEventListener("mouseenter", function() {
+                icon.style.transform = "scale(1.08)";
+            });
 
-setInterval(function(){
+            icon.addEventListener("mouseleave", function() {
+                icon.style.transform = "scale(1)";
+            });
+        }
 
-icon.style.transform="scale(1.08)";
-
-setTimeout(function(){
-
-icon.style.transform="scale(1)";
-
-},350);
-
-},1800);
-
-});
-
+    });
 </script>
 
 {% endblock %}
