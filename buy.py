@@ -380,6 +380,7 @@ def home():
     return render_template("welcome.html")
 
 
+
 # =========================================================
 # ADMIN DASHBOARD
 # =========================================================
@@ -392,21 +393,71 @@ def admin_dashboard():
             url_for("admin_login")
         )
 
-    connect_db.row_factory = sqlite3.Row
+    try:
 
-    cursor.execute("""
-        SELECT *
-        FROM products
-        ORDER BY sl_no DESC
-    """)
+        cursor.execute("""
+            SELECT
+                sl_no,
+                product_id,
+                product,
+                category,
+                price,
+                quantity,
+                product_details,
+                product_date,
+                image
+            FROM products
+            ORDER BY sl_no DESC
+        """)
 
-    products = cursor.fetchall()
+        rows = cursor.fetchall()
 
-    return render_template(
-        "admin_dashboard.html",
-        products=products,
-        name=session["name"]
-    )
+        products = []
+
+        for row in rows:
+
+            product_id = row[1]
+
+            # Use database image if available.
+            # Otherwise, find an image from the product folder.
+            image = row[8] or get_product_image(product_id)
+
+            products.append({
+
+                "sl_no": row[0],
+
+                "product_id": row[1],
+
+                "product": row[2],
+
+                "category": row[3],
+
+                "price": row[4],
+
+                "quantity": row[5],
+
+                "product_details": row[6],
+
+                "product_date": row[7],
+
+                "image": image
+
+            })
+
+        return render_template(
+            "admin_dashboard.html",
+            products=products,
+            name=session["name"]
+        )
+
+    except Exception:
+
+        logging.exception(
+            "Admin dashboard loading failed."
+        )
+
+        return "Unable to load admin dashboard. Check server logs.", 500
+
 
 
 # =========================================================
