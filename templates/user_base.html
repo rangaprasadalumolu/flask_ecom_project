@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -31,8 +32,6 @@
             color: #ffffff;
         }
 
-        /* Header */
-
         header {
             background: #17263a;
             border-bottom: 2px solid #d6ad65;
@@ -52,8 +51,6 @@
             gap: 20px;
         }
 
-        /* Logo */
-
         .logo {
             font-family: 'Manrope', sans-serif;
             font-size: 27px;
@@ -66,8 +63,6 @@
         .logo span {
             color: #d6ad65;
         }
-
-        /* Navigation */
 
         .nav-links {
             display: flex;
@@ -101,6 +96,20 @@
             color: #17263a;
         }
 
+        .cart-count {
+            display: inline-flex;
+            min-width: 21px;
+            height: 21px;
+            padding: 0 5px;
+            margin-left: 3px;
+            align-items: center;
+            justify-content: center;
+            background: #17263a;
+            color: #ffffff;
+            border-radius: 50px;
+            font-size: 11px;
+        }
+
         .nav-links .logout-btn {
             background: #633b40;
             color: #ffffff;
@@ -111,8 +120,6 @@
             color: #ffffff;
         }
 
-        /* Main Content */
-
         .page-content {
             width: 100%;
             max-width: 1450px;
@@ -121,19 +128,15 @@
             flex: 1;
         }
 
-        /* Footer */
-
         footer {
             margin-top: auto;
             background: #17263a;
-            border-top: 1px solid rgba(214, 173, 101, 0.45);
+            border-top: 1px solid rgba(214,173,101,.45);
             color: #aab8c9;
             text-align: center;
             padding: 20px;
             font-size: 12px;
         }
-
-        /* Tablet Responsive */
 
         @media (max-width: 850px) {
 
@@ -150,10 +153,7 @@
             .page-content {
                 padding: 24px 20px;
             }
-
         }
-
-        /* Mobile Responsive */
 
         @media (max-width: 550px) {
 
@@ -175,7 +175,6 @@
             .page-content {
                 padding: 20px 14px;
             }
-
         }
 
     </style>
@@ -183,7 +182,6 @@
     {% block extra_head %}{% endblock %}
 
 </head>
-
 
 <body>
 
@@ -200,7 +198,6 @@
                 Ecom<span>.in</span>
             </a>
 
-
             <!-- Navigation Links -->
 
             <nav class="nav-links">
@@ -213,7 +210,10 @@
                     href="{{ url_for('view_cart') }}"
                     class="cart-link"
                 >
-                    Cart ({{ session.get('cart', {}).values()|sum }})
+                    Cart
+                    <span class="cart-count">
+                        {{ cart_count|default(0) }}
+                    </span>
                 </a>
 
                 <a href="{{ url_for('orders') }}">
@@ -233,7 +233,6 @@
 
     </header>
 
-
     <!-- Main Content -->
 
     <main class="page-content">
@@ -241,7 +240,6 @@
         {% block content %}{% endblock %}
 
     </main>
-
 
     <!-- Footer -->
 

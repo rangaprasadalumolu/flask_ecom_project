@@ -1,3 +1,4 @@
+
 import os
 import sqlite3
 import uuid
@@ -6,6 +7,8 @@ import string
 import datetime
 import logging
 import shutil
+import threading
+
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import timedelta
 
@@ -24,152 +27,375 @@ from flask_bcrypt import Bcrypt
 from flask_mail import Mail, Message
 from werkzeug.utils import secure_filename
 
-# Load .env BEFORE reading any environment variables.
+
+# =========================================================
+# ENVIRONMENT CONFIGURATION
+# =========================================================
+
 load_dotenv(override=True)
 
 ecom = Flask(__name__)
-ecom.secret_key = os.getenv("SECRET_KEY") or "dev-only-change-this-secret-key"
+
+ecom.secret_key = os.getenv(
+    "SECRET_KEY",
+    "dev-only-change-this-secret-key"
+)
+
 ecom.permanent_session_lifetime = timedelta(days=7)
 
-# Razorpay TEST MODE credentials only. Never expose the secret in HTML/JS.
-RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()
-RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
+# Secure session cookies when deployed on Render/HTTPS.
+ecom.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=bool(os.getenv("RENDER")),
+)
+
+
+# =========================================================
+# RAZORPAY CONFIGURATION
+# =========================================================
+
+RAZORPAY_KEY_ID = os.getenv(
+    "RAZORPAY_KEY_ID", ""
+).strip()
+
+RAZORPAY_KEY_SECRET = os.getenv(
+    "RAZORPAY_KEY_SECRET", ""
+).strip()
+
 razorpay_client = None
+
 if RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET:
     razorpay_client = razorpay.Client(
-        auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET)
+        auth=(
+            RAZORPAY_KEY_ID,
+            RAZORPAY_KEY_SECRET
+        )
     )
+
+
+# =========================================================
+# LOGGING
+# =========================================================
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
 )
 
-connect_db = sqlite3.connect("ecom.db", check_same_thread=False)
+
+# =========================================================
+# DATABASE CONFIGURATION
+# =========================================================
+
+# Local development:
+#     ecom.db
+#
+# Render Persistent Disk:
+#     Set DATABASE_PATH=/var/data/ecom.db
+#
+# IMPORTANT:
+# The Render disk must be mounted at /var/data.
+
+DATABASE_PATH = os.getenv(
+    "DATABASE_PATH",
+    "ecom.db"
+)
+
+database_folder = os.path.dirname(
+    os.path.abspath(DATABASE_PATH)
+)
+
+os.makedirs(database_folder, exist_ok=True)
+
+
+connect_db = sqlite3.connect(
+    DATABASE_PATH,
+    check_same_thread=False,
+    timeout=30
+)
+
+connect_db.execute("PRAGMA foreign_keys = ON")
+connect_db.execute("PRAGMA busy_timeout = 30000")
+
+# WAL improves SQLite read/write behavior.
+connect_db.execute("PRAGMA journal_mode = WAL")
+
 cursor = connect_db.cursor()
 
+
+# Protect the shared connection and cursor from concurrent
+# requests inside the same Flask process.
+database_lock = threading.RLock()
+
+
+@ecom.before_request
+def acquire_database_lock():
+    database_lock.acquire()
+
+
+@ecom.after_request
+def release_database_lock(response):
+    database_lock.release()
+    return response
+
+
+# =========================================================
+# CART TABLE
+# =========================================================
+
+connect_db.execute("""
+    CREATE TABLE IF NOT EXISTS cart_items (
+        username TEXT NOT NULL,
+        product_id TEXT NOT NULL,
+        quantity INTEGER NOT NULL DEFAULT 1,
+        PRIMARY KEY (username, product_id)
+    )
+""")
+
+connect_db.commit()
+
+
+# =========================================================
+# CART FUNCTIONS
+# =========================================================
+
+def get_user_cart():
+    """Retrieve the logged-in user's cart from SQLite."""
+
+    username = session.get("username")
+
+    if not username:
+        return {}
+
+    cursor.execute("""
+        SELECT product_id, quantity
+        FROM cart_items
+        WHERE username = ?
+    """, (username,))
+
+    return {
+        str(row[0]): int(row[1])
+        for row in cursor.fetchall()
+    }
+
+
+def set_cart_item(username, product_id, quantity):
+    """Save, update or remove a user's cart item."""
+
+    if quantity <= 0:
+
+        cursor.execute("""
+            DELETE FROM cart_items
+            WHERE username = ?
+            AND product_id = ?
+        """, (
+            username,
+            product_id
+        ))
+
+    else:
+
+        cursor.execute("""
+            INSERT INTO cart_items
+            (
+                username,
+                product_id,
+                quantity
+            )
+            VALUES (?, ?, ?)
+
+            ON CONFLICT(username, product_id)
+            DO UPDATE SET quantity = excluded.quantity
+        """, (
+            username,
+            product_id,
+            quantity
+        ))
+
+    connect_db.commit()
+
+
+# =========================================================
+# PASSWORD AND ADMIN CONFIGURATION
+# =========================================================
+
 bcrypt = Bcrypt(ecom)
+
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
+
 ADMIN_PASSWORD_HASH = (
-    bcrypt.generate_password_hash(ADMIN_PASSWORD).decode("utf-8")
+    bcrypt.generate_password_hash(
+        ADMIN_PASSWORD
+    ).decode("utf-8")
     if ADMIN_PASSWORD else None
 )
 
+
+# =========================================================
+# CART COUNT FOR ALL TEMPLATES
+# =========================================================
+
+@ecom.context_processor
+def inject_cart_count():
+
+    username = session.get("username")
+
+    if not username:
+        return {
+            "cart_count": 0
+        }
+
+    cursor.execute("""
+        SELECT COALESCE(SUM(quantity), 0)
+        FROM cart_items
+        WHERE username = ?
+    """, (username,))
+
+    count = cursor.fetchone()[0]
+
+    return {
+        "cart_count": count or 0
+    }
+
+
+# =========================================================
+# EMAIL CONFIGURATION
+# =========================================================
 
 ecom.config["MAIL_SERVER"] = "smtp.gmail.com"
 ecom.config["MAIL_PORT"] = 587
 ecom.config["MAIL_USE_TLS"] = True
 ecom.config["MAIL_USE_SSL"] = False
 
-ecom.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
-ecom.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
+ecom.config["MAIL_USERNAME"] = os.getenv(
+    "MAIL_USERNAME"
+)
 
-ecom.config["MAIL_DEFAULT_SENDER"] = (
-    os.getenv("MAIL_USERNAME")
+ecom.config["MAIL_PASSWORD"] = os.getenv(
+    "MAIL_PASSWORD"
+)
+
+ecom.config["MAIL_DEFAULT_SENDER"] = os.getenv(
+    "MAIL_USERNAME"
 )
 
 mail = Mail(ecom)
 
 
-ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+# =========================================================
+# HELPER FUNCTIONS
+# =========================================================
+
+ALLOWED_EXTENSIONS = {
+    "png",
+    "jpg",
+    "jpeg",
+    "webp"
+}
+
 
 def allowed_file(filename):
+
     return (
-        "." in filename and
-        filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower()
+        in ALLOWED_EXTENSIONS
     )
+
+
 def generate_product_id():
 
-    date_part = datetime.datetime.now().strftime("%Y%m%d")
+    date_part = datetime.datetime.now().strftime(
+        "%Y%m%d"
+    )
 
-    random_part = ''.join(
-
+    random_part = "".join(
         random.choices(
-
-            string.ascii_uppercase +
-
-            string.digits,
-
+            string.ascii_uppercase + string.digits,
             k=6
-
         )
-
     )
 
     return f"PRD_{date_part}_{random_part}"
+
+
 def generate_order_id():
 
-    date_part = datetime.datetime.now().strftime("%Y%m%d%H%M")
+    date_part = datetime.datetime.now().strftime(
+        "%Y%m%d%H%M"
+    )
 
-    random_part=''.join(
-
+    random_part = "".join(
         random.choices(
-
-            string.ascii_uppercase+
-
-            string.digits,
-
+            string.ascii_uppercase + string.digits,
             k=4
-
         )
-
     )
 
     return f"ORD_{date_part}_{random_part}"
+
+
 def get_product_image(product_id):
 
     folder_path = os.path.join(
-
         "static",
-
         "images",
-
         product_id
-
     )
 
     if os.path.exists(folder_path):
 
-        files = os.listdir(folder_path)
-
-        files.sort()
+        files = sorted([
+            f for f in os.listdir(folder_path)
+            if f.lower().endswith(
+                (".jpg", ".jpeg", ".png", ".webp")
+            )
+        ])
 
         if files:
-
             return f"images/{product_id}/{files[0]}"
 
     return "images/default.png"
 
 
+# =========================================================
+# HOME
+# =========================================================
 
 @ecom.route("/")
 def home():
 
-    # Admin already logged in
     if "name" in session:
-        return redirect(url_for("admin_dashboard"))
+        return redirect(
+            url_for("admin_dashboard")
+        )
 
-    # User already logged in
     if "profile_name" in session:
-        return redirect(url_for("user_dashboard"))
+        return redirect(
+            url_for("user_dashboard")
+        )
 
-    # Show welcome page
     return render_template("welcome.html")
+
+
+# =========================================================
+# ADMIN DASHBOARD
+# =========================================================
+
 @ecom.route("/admin_dashboard")
 def admin_dashboard():
 
     if "name" not in session:
-        return redirect(url_for("admin_login"))
+        return redirect(
+            url_for("admin_login")
+        )
 
-    # Return rows as dictionaries
     connect_db.row_factory = sqlite3.Row
 
-    cursor = connect_db.cursor()
-
     cursor.execute("""
-        SELECT
-            *
+        SELECT *
         FROM products
         ORDER BY sl_no DESC
     """)
@@ -181,68 +407,103 @@ def admin_dashboard():
         products=products,
         name=session["name"]
     )
+
+
+# =========================================================
+# USER REGISTRATION
+# =========================================================
+
 @ecom.route("/user_register", methods=["GET", "POST"])
 def user_register():
 
-    session.clear()
-
     if request.method == "POST":
 
-        username = request.form.get("u_n", "").strip()
-        password = request.form.get("pn", "").strip()
-        profile_name = request.form.get("pf_n", "").strip()
-        email = request.form.get("eml", "").strip().lower()
+        username = request.form.get(
+            "u_n", ""
+        ).strip()
 
-        # Check empty fields
-        if not username or not password or not profile_name or not email:
+        password = request.form.get(
+            "pn", ""
+        ).strip()
+
+        profile_name = request.form.get(
+            "pf_n", ""
+        ).strip()
+
+        email = request.form.get(
+            "eml", ""
+        ).strip().lower()
+
+        if not all([
+            username,
+            password,
+            profile_name,
+            email
+        ]):
+
             return render_template(
                 "user_register.html",
                 msg="All fields are required."
             )
 
-        # Check username already exists
         cursor.execute(
             "SELECT 1 FROM user_data WHERE user=?",
             (username,)
         )
 
         if cursor.fetchone():
+
             return render_template(
                 "user_register.html",
                 msg="Username already exists."
             )
 
-        # Check email already exists
         cursor.execute(
             "SELECT 1 FROM user_data WHERE email=?",
             (email,)
         )
 
         if cursor.fetchone():
+
             return render_template(
                 "user_register.html",
                 msg="Email already exists."
             )
 
-        # Encrypt password
-        hashed_password = bcrypt.generate_password_hash(password).decode("utf-8")
+        hashed_password = (
+            bcrypt.generate_password_hash(
+                password
+            ).decode("utf-8")
+        )
 
-        # Insert user
-        cursor.execute(
-            """
-            INSERT INTO user_data
-            (user, pin, profile_name, email)
-            VALUES (?, ?, ?, ?)
-            """,
-            (
+        try:
+
+            cursor.execute("""
+                INSERT INTO user_data
+                (
+                    user,
+                    pin,
+                    profile_name,
+                    email
+                )
+                VALUES (?, ?, ?, ?)
+            """, (
                 username,
                 hashed_password,
                 profile_name,
                 email
-            )
-        )
+            ))
 
-        connect_db.commit()
+            connect_db.commit()
+
+        except sqlite3.IntegrityError:
+
+            connect_db.rollback()
+
+            return render_template(
+                "user_register.html",
+                msg="Username or email already exists."
+            )
 
         return render_template(
             "user_form.html",
@@ -250,30 +511,42 @@ def user_register():
         )
 
     return render_template("user_register.html")
+
+
+# =========================================================
+# USER LOGIN
+# =========================================================
+
 @ecom.route("/user_login", methods=["GET", "POST"])
 def user_login():
 
-    # If admin already logged in
     if "name" in session:
-        return redirect(url_for("admin_dashboard"))
+        return redirect(
+            url_for("admin_dashboard")
+        )
 
-    # If user already logged in
     if "profile_name" in session:
-        return redirect(url_for("user_dashboard"))
+        return redirect(
+            url_for("user_dashboard")
+        )
 
     if request.method == "POST":
 
-        username = request.form.get("user_name", "").strip()
-        password = request.form.get("user_password", "").strip()
+        username = request.form.get(
+            "user_name", ""
+        ).strip()
 
-        # Check empty fields
+        password = request.form.get(
+            "user_password", ""
+        ).strip()
+
         if not username or not password:
+
             return render_template(
                 "user_form.html",
                 msg="Please enter username and password."
             )
 
-        # Get user details
         cursor.execute("""
             SELECT
                 pin,
@@ -285,8 +558,8 @@ def user_login():
 
         user = cursor.fetchone()
 
-        # User not found
         if user is None:
+
             return render_template(
                 "user_form.html",
                 msg="User not registered. Please Sign Up."
@@ -294,31 +567,51 @@ def user_login():
 
         stored_password = user[0]
 
-        # Verify password
-        if bcrypt.check_password_hash(stored_password, password):
+        if bcrypt.check_password_hash(
+            stored_password,
+            password
+        ):
+
+            # Clear old session data before login.
+            session.clear()
 
             session.permanent = True
+
+            session["username"] = username
             session["profile_name"] = user[1]
             session["email"] = user[2]
 
-            return redirect(url_for("user_dashboard"))
-
-        else:
-            return render_template(
-                "user_form.html",
-                msg="Incorrect password."
+            return redirect(
+                url_for("user_dashboard")
             )
 
+        return render_template(
+            "user_form.html",
+            msg="Incorrect password."
+        )
+
     return render_template("user_form.html")
+
+
+# =========================================================
+# USER DASHBOARD
+# =========================================================
 
 @ecom.route("/user_dashboard")
 def user_dashboard():
 
     if "profile_name" not in session:
-        return redirect(url_for("user_login"))
+        return redirect(
+            url_for("user_login")
+        )
 
-    search = request.args.get("search", "").strip()
-    category = request.args.get("category", "").strip()
+    search = request.args.get(
+        "search", ""
+    ).strip()
+
+    category = request.args.get(
+        "category", ""
+    ).strip()
 
     query = """
         SELECT
@@ -334,11 +627,17 @@ def user_dashboard():
     values = []
 
     if search:
+
         query += " AND product LIKE ?"
-        values.append(f"%{search}%")
+
+        values.append(
+            f"%{search}%"
+        )
 
     if category:
+
         query += " AND category=?"
+
         values.append(category)
 
     query += " ORDER BY sl_no DESC"
@@ -353,156 +652,188 @@ def user_dashboard():
 
         product_id = row[0]
 
-        image_folder = os.path.join(
-            "static",
-            "images",
-            product_id
-        )
-
-        image = "images/default.png"
-
-        if os.path.exists(image_folder):
-
-            files = sorted([
-
-                f for f in os.listdir(image_folder)
-
-                if f.lower().endswith(
-                    (".jpg",".jpeg",".png",".webp")
-                )
-
-            ])
-
-            if files:
-
-                image = f"images/{product_id}/{files[0]}"
+        image = get_product_image(product_id)
 
         products.append({
 
-            "product_id":row[0],
+            "product_id": row[0],
 
-            "product":row[1],
+            "product": row[1],
 
-            "category":row[2],
+            "category": row[2],
 
-            "price":row[3],
+            "price": row[3],
 
-            "quantity":row[4],
+            "quantity": row[4],
 
-            "image":image
+            "image": image
 
         })
 
     cursor.execute("""
-
         SELECT DISTINCT category
-
         FROM products
-
         ORDER BY category
-
     """)
 
-    categories=[x[0] for x in cursor.fetchall()]
+    categories = [
+        x[0] for x in cursor.fetchall()
+    ]
 
     return render_template(
-
         "user_dashboard.html",
-
         products=products,
-
         categories=categories,
-
         name=session["profile_name"]
-
     )
+
+
+# =========================================================
+# ADMIN LOGIN
+# =========================================================
+
 @ecom.route("/admin_login", methods=["GET", "POST"])
 def admin_login():
 
-    # If user is already logged in
     if "profile_name" in session:
-        return redirect(url_for("user_dashboard"))
+        return redirect(
+            url_for("user_dashboard")
+        )
 
-    # If admin is already logged in
     if "name" in session:
-        return redirect(url_for("admin_dashboard"))
+        return redirect(
+            url_for("admin_dashboard")
+        )
 
     if request.method == "POST":
 
-        username = request.form.get("admin_name", "").strip()
-        password = request.form.get("admin_password", "").strip()
+        username = request.form.get(
+            "admin_name", ""
+        ).strip()
 
-        # Check username
-        if not ADMIN_USERNAME or not ADMIN_PASSWORD_HASH or username != ADMIN_USERNAME:
+        password = request.form.get(
+            "admin_password", ""
+        ).strip()
+
+        if (
+            not ADMIN_USERNAME
+            or not ADMIN_PASSWORD_HASH
+            or username != ADMIN_USERNAME
+        ):
+
             return render_template(
                 "admin_form.html",
                 note="Admin login is not configured or username is invalid."
             )
 
-        # Check password
-        if not bcrypt.check_password_hash(ADMIN_PASSWORD_HASH, password):
+        if not bcrypt.check_password_hash(
+            ADMIN_PASSWORD_HASH,
+            password
+        ):
+
             return render_template(
                 "admin_form.html",
                 note="Invalid password."
             )
 
-        # Login successful
+        session.clear()
+
         session.permanent = True
+
         session["name"] = ADMIN_USERNAME
 
-        return redirect(url_for("admin_dashboard"))
+        return redirect(
+            url_for("admin_dashboard")
+        )
 
     return render_template("admin_form.html")
+
+
+# =========================================================
+# LOGOUT
+# =========================================================
+
 @ecom.route("/logout")
 def logout():
 
     session.clear()
 
-    return redirect(url_for("home"))
+    return redirect(
+        url_for("home")
+    )
+
+
+# =========================================================
+# ADD PRODUCT
+# =========================================================
+
 @ecom.route("/add_details_form", methods=["GET", "POST"])
 def add_details_form():
 
     if "name" not in session:
-        return redirect(url_for("admin_login"))
+        return redirect(
+            url_for("admin_login")
+        )
 
     if request.method == "POST":
 
-        product_name = request.form.get("name", "").strip()
-        category = request.form.get("category", "").strip()
-        details = request.form.get("details", "").strip()
+        product_name = request.form.get(
+            "name", ""
+        ).strip()
+
+        category = request.form.get(
+            "category", ""
+        ).strip()
+
+        details = request.form.get(
+            "details", ""
+        ).strip()
 
         try:
-            price = float(request.form.get("price"))
-        except:
+
+            price = Decimal(
+                request.form.get("price", "")
+            )
+
+        except Exception:
+
             return render_template(
                 "add_product_details.html",
                 msg="Please enter a valid price."
             )
 
         try:
-            quantity = int(request.form.get("quantity"))
-        except:
+
+            quantity = int(
+                request.form.get("quantity", "")
+            )
+
+        except (TypeError, ValueError):
+
             return render_template(
                 "add_product_details.html",
                 msg="Please enter a valid quantity."
             )
 
         if not product_name or not category or not details:
+
             return render_template(
                 "add_product_details.html",
                 msg="All fields are required."
             )
 
-        if price <= 0:
+        if not price.is_finite() or price <= 0:
+
             return render_template(
                 "add_product_details.html",
                 msg="Price must be greater than zero."
             )
 
-        if quantity <= 0:
+        if quantity < 0:
+
             return render_template(
                 "add_product_details.html",
-                msg="Quantity must be greater than zero."
+                msg="Quantity cannot be negative."
             )
 
         product_id = generate_product_id()
@@ -513,7 +844,10 @@ def add_details_form():
             product_id
         )
 
-        os.makedirs(folder_path, exist_ok=True)
+        os.makedirs(
+            folder_path,
+            exist_ok=True
+        )
 
         images = request.files.getlist("images[]")
 
@@ -527,10 +861,14 @@ def add_details_form():
             if not allowed_file(image.filename):
                 continue
 
-            filename = secure_filename(image.filename)
+            filename = secure_filename(
+                image.filename
+            )
 
             unique_filename = (
-                str(uuid.uuid4()) + "_" + filename
+                str(uuid.uuid4())
+                + "_"
+                + filename
             )
 
             save_path = os.path.join(
@@ -549,26 +887,19 @@ def add_details_form():
             if thumbnail is None:
                 thumbnail = image_path
 
-            cursor.execute(
-                """
+            cursor.execute("""
                 INSERT INTO product_images
                 (
                     product_id,
                     image_path
                 )
-                VALUES
-                (
-                    ?,?
-                )
-                """,
-                (
-                    product_id,
-                    image_path
-                )
-            )
+                VALUES (?, ?)
+            """, (
+                product_id,
+                image_path
+            ))
 
-        cursor.execute(
-            """
+        cursor.execute("""
             INSERT INTO products
             (
                 product_id,
@@ -579,32 +910,37 @@ def add_details_form():
                 product_details,
                 image
             )
-            VALUES
-            (
-                ?,?,?,?,?,?,?
-            )
-            """,
-            (
-                product_id,
-                product_name,
-                category,
-                price,
-                quantity,
-                details,
-                thumbnail
-            )
-        )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (
+            product_id,
+            product_name,
+            category,
+            float(price),
+            quantity,
+            details,
+            thumbnail
+        ))
 
         connect_db.commit()
 
-        return redirect(url_for("admin_dashboard"))
+        return redirect(
+            url_for("admin_dashboard")
+        )
 
     return render_template("add_product_details.html")
+
+
+# =========================================================
+# UPDATE PRODUCT
+# =========================================================
+
 @ecom.route("/update_product/<product_id>", methods=["GET", "POST"])
 def update_product_form(product_id):
 
     if "name" not in session:
-        return redirect(url_for("admin_login"))
+        return redirect(
+            url_for("admin_login")
+        )
 
     cursor.execute(
         "SELECT * FROM products WHERE product_id=?",
@@ -627,22 +963,45 @@ def update_product_form(product_id):
         "product_date": row[7]
     }
 
-    image_folder = os.path.join("static", "images", product_id)
+    image_folder = os.path.join(
+        "static",
+        "images",
+        product_id
+    )
 
     images = []
 
     if os.path.exists(image_folder):
-        images = sorted(os.listdir(image_folder))
+
+        images = sorted([
+            f for f in os.listdir(image_folder)
+            if f.lower().endswith(
+                (".jpg", ".jpeg", ".png", ".webp")
+            )
+        ])
 
     if request.method == "POST":
 
-        product_name = request.form.get("name", "").strip()
-        category = request.form.get("category", "").strip()
-        details = request.form.get("details", "").strip()
+        product_name = request.form.get(
+            "name", ""
+        ).strip()
+
+        category = request.form.get(
+            "category", ""
+        ).strip()
+
+        details = request.form.get(
+            "details", ""
+        ).strip()
 
         try:
-            price = float(request.form.get("price"))
-        except (TypeError, ValueError):
+
+            price = Decimal(
+                request.form.get("price", "")
+            )
+
+        except Exception:
+
             return render_template(
                 "update_product.html",
                 product=product,
@@ -651,8 +1010,13 @@ def update_product_form(product_id):
             )
 
         try:
-            quantity = int(request.form.get("quantity"))
+
+            quantity = int(
+                request.form.get("quantity", "")
+            )
+
         except (TypeError, ValueError):
+
             return render_template(
                 "update_product.html",
                 product=product,
@@ -661,6 +1025,7 @@ def update_product_form(product_id):
             )
 
         if not product_name or not category or not details:
+
             return render_template(
                 "update_product.html",
                 product=product,
@@ -668,7 +1033,8 @@ def update_product_form(product_id):
                 msg="All fields are required."
             )
 
-        if price <= 0:
+        if not price.is_finite() or price <= 0:
+
             return render_template(
                 "update_product.html",
                 product=product,
@@ -676,12 +1042,13 @@ def update_product_form(product_id):
                 msg="Price must be greater than zero."
             )
 
-        if quantity <= 0:
+        if quantity < 0:
+
             return render_template(
                 "update_product.html",
                 product=product,
                 images=images,
-                msg="Quantity must be greater than zero."
+                msg="Quantity cannot be negative."
             )
 
         cursor.execute("""
@@ -693,11 +1060,10 @@ def update_product_form(product_id):
                 quantity=?,
                 product_details=?
             WHERE product_id=?
-        """,
-        (
+        """, (
             product_name,
             category,
-            price,
+            float(price),
             quantity,
             details,
             product_id
@@ -705,21 +1071,33 @@ def update_product_form(product_id):
 
         connect_db.commit()
 
-        # Delete Selected Images
-        delete_images = request.form.getlist("delete_images")
+        # Delete selected images.
+        delete_images = request.form.getlist(
+            "delete_images"
+        )
 
         for img in delete_images:
 
+            # Only allow deleting a filename, not a path.
+            safe_img = os.path.basename(img)
+
             img_path = os.path.join(
                 image_folder,
-                img
+                safe_img
             )
 
-            if os.path.exists(img_path):
+            if os.path.isfile(img_path):
                 os.remove(img_path)
 
-       # Upload New Images
-        new_images = request.files.getlist("new_images")
+        # Upload new images.
+        new_images = request.files.getlist(
+            "new_images"
+        )
+
+        os.makedirs(
+            image_folder,
+            exist_ok=True
+        )
 
         for image in new_images:
 
@@ -729,7 +1107,9 @@ def update_product_form(product_id):
             if not allowed_file(image.filename):
                 continue
 
-            filename = secure_filename(image.filename)
+            filename = secure_filename(
+                image.filename
+            )
 
             unique_filename = (
                 str(uuid.uuid4())
@@ -744,15 +1124,17 @@ def update_product_form(product_id):
                 )
             )
 
-        # --------------------------
-        # Update Thumbnail Image
-        # --------------------------
-
+        # Update thumbnail.
         thumbnail = None
 
         if os.path.exists(image_folder):
 
-            image_files = sorted(os.listdir(image_folder))
+            image_files = sorted([
+                f for f in os.listdir(image_folder)
+                if f.lower().endswith(
+                    (".jpg", ".jpeg", ".png", ".webp")
+                )
+            ])
 
             if image_files:
 
@@ -762,35 +1144,40 @@ def update_product_form(product_id):
                     image_files[0]
                 ).replace("\\", "/")
 
-        cursor.execute(
-            """
+        cursor.execute("""
             UPDATE products
             SET image=?
             WHERE product_id=?
-            """,
-            (
-                thumbnail,
-                product_id
-            )
-        )
+        """, (
+            thumbnail,
+            product_id
+        ))
 
         connect_db.commit()
 
-        return redirect(url_for("admin_dashboard"))
+        return redirect(
+            url_for("admin_dashboard")
+        )
 
     return render_template(
         "update_product.html",
         product=product,
         images=images
     )
+
+
+# =========================================================
+# DELETE PRODUCT
+# =========================================================
+
 @ecom.route("/delete_product/<product_id>", methods=["POST"])
 def delete_product(product_id):
 
-    # Admin Login Check
     if "name" not in session:
-        return redirect(url_for("admin_login"))
+        return redirect(
+            url_for("admin_login")
+        )
 
-    # Check Product Exists
     cursor.execute(
         "SELECT product_id FROM products WHERE product_id=?",
         (product_id,)
@@ -799,19 +1186,21 @@ def delete_product(product_id):
     product = cursor.fetchone()
 
     if product is None:
-        return render_template(
-            "404.html"
-        ), 404
+        return render_template("404.html"), 404
 
-    # Delete Product From Database
     cursor.execute(
         "DELETE FROM products WHERE product_id=?",
         (product_id,)
     )
 
+    # Remove this product from all carts.
+    cursor.execute(
+        "DELETE FROM cart_items WHERE product_id=?",
+        (product_id,)
+    )
+
     connect_db.commit()
 
-    # Delete Product Images Folder
     folder_path = os.path.join(
         "static",
         "images",
@@ -821,24 +1210,34 @@ def delete_product(product_id):
     if os.path.exists(folder_path):
         shutil.rmtree(folder_path)
 
-    return redirect(url_for("admin_dashboard"))
+    return redirect(
+        url_for("admin_dashboard")
+    )
+
+
+# =========================================================
+# ADD TO CART
+# =========================================================
+
 @ecom.route("/add_to_cart", methods=["POST"])
 def add_to_cart():
 
-    # User Login Check
-    if "profile_name" not in session:
-        return redirect(url_for("user_login"))
-    
-    product_id = str(request.form.get("product_id"))
+    if "username" not in session:
+        return redirect(
+            url_for("user_login")
+        )
+
+    product_id = str(
+        request.form.get("product_id", "")
+    ).strip()
 
     if not product_id:
-        return redirect(url_for("user_dashboard"))
+        return redirect(
+            url_for("user_dashboard")
+        )
 
-    # Check Product Exists
     cursor.execute("""
-        SELECT
-            product,
-            quantity
+        SELECT product, quantity
         FROM products
         WHERE product_id=?
     """, (product_id,))
@@ -849,57 +1248,71 @@ def add_to_cart():
         return render_template("404.html"), 404
 
     product_name = product[0]
-    available_quantity = product[1]
+    available_quantity = int(product[1])
 
-    # Product Out of Stock
+    cart = get_user_cart()
+
+    current_quantity = cart.get(
+        product_id,
+        0
+    )
+
     if available_quantity <= 0:
-        return render_template(
-            "user_dashboard.html",
-            name=session.get("profile_name"),
-            msg=f"{product_name} is currently out of stock."
+
+        flash(
+            f"{product_name} is out of stock.",
+            "warning"
         )
 
-    # Create Cart
-    if "cart" not in session:
-        session["cart"] = {}
+        return redirect(
+            url_for("user_dashboard")
+        )
 
-    cart = session.get("cart", {})
-
-    current_quantity = int(cart.get(product_id, 0))
-
-    # Prevent Adding More Than Available Stock
     if current_quantity >= available_quantity:
 
-        return render_template(
-            "user_dashboard.html",
-            name=session.get("profile_name"),
-            msg=f"Only {available_quantity} item(s) available in stock."
+        flash(
+            f"Only {available_quantity} item(s) available.",
+            "warning"
         )
 
-    # Add Product
-    cart[product_id] = current_quantity + 1
+        return redirect(
+            url_for("user_dashboard")
+        )
 
-    session["cart"] = cart
-    session.modified = True
+    set_cart_item(
+        session["username"],
+        product_id,
+        current_quantity + 1
+    )
 
-    return redirect(url_for("view_cart"))
+    flash(
+        f"{product_name} added to cart.",
+        "success"
+    )
+
+    return redirect(
+        url_for("view_cart")
+    )
+
+
+# =========================================================
+# VIEW CART
+# =========================================================
+
 @ecom.route("/cart")
 def view_cart():
 
-    # User Login Check
-    if "profile_name" not in session:
-        return redirect(url_for("user_login"))
+    if "username" not in session:
+        return redirect(
+            url_for("user_login")
+        )
 
-    cart = session.get("cart", {})
+    cart = get_user_cart()
 
     cart_items = []
     total_price = 0
 
-    # Create a copy to safely modify the cart
-    updated_cart = cart.copy()
-
     for product_id, qty in list(cart.items()):
-        product_id = str(product_id)
 
         cursor.execute("""
             SELECT
@@ -913,24 +1326,40 @@ def view_cart():
 
         product = cursor.fetchone()
 
-        # Product deleted by admin
         if product is None:
-            updated_cart.pop(product_id, None)
+
+            set_cart_item(
+                session["username"],
+                product_id,
+                0
+            )
+
             continue
 
-        available_quantity = product[3]
+        available_quantity = int(product[3])
 
-        # Product out of stock
         if available_quantity <= 0:
-            updated_cart.pop(product_id, None)
+
+            set_cart_item(
+                session["username"],
+                product_id,
+                0
+            )
+
             continue
 
-        # Cart quantity cannot exceed stock
         if qty > available_quantity:
-            qty = available_quantity
-            updated_cart[product_id] = qty
 
-        item_total = product[2] * qty
+            qty = available_quantity
+
+            set_cart_item(
+                session["username"],
+                product_id,
+                qty
+            )
+
+        item_total = float(product[2]) * qty
+
         total_price += item_total
 
         cart_items.append({
@@ -945,25 +1374,34 @@ def view_cart():
 
             "total": item_total,
 
-            "image": get_product_image(product[0])
+            "image": get_product_image(
+                product[0]
+            )
 
         })
-
-    session["cart"] = updated_cart
-    session.modified = True
 
     return render_template(
         "cart.html",
         cart_items=cart_items,
         total_price=total_price
     )
+
+
+# =========================================================
+# INCREASE CART QUANTITY
+# =========================================================
+
 @ecom.route("/increase_quantity/<product_id>")
 def increase_quantity(product_id):
 
-    if "profile_name" not in session:
-        return redirect(url_for("user_login"))
+    if "username" not in session:
+        return redirect(
+            url_for("user_login")
+        )
 
-    cart = session.get("cart", {})
+    username = session["username"]
+
+    cart = get_user_cart()
 
     cursor.execute("""
         SELECT quantity
@@ -973,44 +1411,145 @@ def increase_quantity(product_id):
 
     product = cursor.fetchone()
 
-    if product:
+    if product is None:
+        return redirect(
+            url_for("view_cart")
+        )
 
-        stock = product[0]
+    stock = int(product[0])
 
-        if cart.get(product_id, 0) < stock:
-            cart[product_id] = cart.get(product_id, 0) + 1
+    current_quantity = cart.get(
+        product_id,
+        0
+    )
 
-    session["cart"] = cart
-    session.modified = True
+    if current_quantity < stock:
 
-    return redirect(url_for("view_cart"))
+        set_cart_item(
+            username,
+            product_id,
+            current_quantity + 1
+        )
 
+    else:
+
+        flash(
+            "Maximum available stock reached.",
+            "warning"
+        )
+
+    return redirect(
+        url_for("view_cart")
+    )
+
+
+# =========================================================
+# DECREASE CART QUANTITY
+# =========================================================
 
 @ecom.route("/decrease_quantity/<product_id>")
 def decrease_quantity(product_id):
 
-    if "profile_name" not in session:
-        return redirect(url_for("user_login"))
+    if "username" not in session:
+        return redirect(
+            url_for("user_login")
+        )
 
-    cart = session.get("cart", {})
+    username = session["username"]
 
-    if product_id in cart:
+    cart = get_user_cart()
 
-        cart[product_id] -= 1
+    current_quantity = cart.get(
+        product_id,
+        0
+    )
 
-        if cart[product_id] <= 0:
-            del cart[product_id]
+    if current_quantity > 1:
 
-    session["cart"] = cart
-    session.modified = True
+        set_cart_item(
+            username,
+            product_id,
+            current_quantity - 1
+        )
 
-    return redirect(url_for("view_cart"))
+    elif current_quantity == 1:
+
+        set_cart_item(
+            username,
+            product_id,
+            0
+        )
+
+    return redirect(
+        url_for("view_cart")
+    )
 
 
+# =========================================================
+# REMOVE CART ITEM
+# =========================================================
 
+@ecom.route("/remove_from_cart/<product_id>")
+def remove_from_cart(product_id):
+
+    if "username" not in session:
+        return redirect(
+            url_for("user_login")
+        )
+
+    set_cart_item(
+        session["username"],
+        product_id,
+        0
+    )
+
+    flash(
+        "Product removed from cart.",
+        "success"
+    )
+
+    return redirect(
+        url_for("view_cart")
+    )
+
+
+# =========================================================
+# EMPTY CART
+# =========================================================
+
+@ecom.route("/empty_cart")
+def empty_cart():
+
+    if "username" not in session:
+        return redirect(
+            url_for("user_login")
+        )
+
+    cursor.execute("""
+        DELETE FROM cart_items
+        WHERE username=?
+    """, (
+        session["username"],
+    ))
+
+    connect_db.commit()
+
+    flash(
+        "Your cart is now empty.",
+        "success"
+    )
+
+    return redirect(
+        url_for("view_cart")
+    )
+
+
+# =========================================================
+# CHECKOUT HELPERS
+# =========================================================
 
 def _clear_pending_payment_session():
-    """Remove temporary checkout/payment data without logging the user out."""
+
     for key in (
         "items_to_purchase",
         "razorpay_order_id",
@@ -1018,116 +1557,212 @@ def _clear_pending_payment_session():
         "razorpay_amount_display",
         "checkout_is_buy_now",
     ):
+
         session.pop(key, None)
 
 
 def _get_checkout_items():
-    """Build a fresh, server-priced cart/buy-now snapshot and validate stock."""
-    cart = session.get("cart", {})
-    buy_now_id = request.form.get("product_id") or request.args.get("product_id")
-    items_to_purchase = {str(buy_now_id): 1} if buy_now_id else cart
+
+    cart = get_user_cart()
+
+    buy_now_id = (
+        request.form.get("product_id")
+        or request.args.get("product_id")
+    )
+
+    items_to_purchase = (
+        {str(buy_now_id): 1}
+        if buy_now_id
+        else cart
+    )
 
     if not items_to_purchase:
         return None, None, "Your cart is empty."
 
     total_amount = Decimal("0.00")
+
     valid_items = {}
 
     for product_id, quantity in items_to_purchase.items():
+
         try:
             quantity = int(quantity)
+
         except (TypeError, ValueError):
             return None, None, "Invalid product quantity."
 
         if quantity <= 0:
             return None, None, "Invalid product quantity."
 
-        cursor.execute(
-            "SELECT product, price, quantity FROM products WHERE product_id=?",
-            (str(product_id),),
-        )
+        cursor.execute("""
+            SELECT
+                product,
+                price,
+                quantity
+            FROM products
+            WHERE product_id=?
+        """, (str(product_id),))
+
         product = cursor.fetchone()
 
         if product is None:
-            return None, None, "A product in your order is unavailable."
 
-        product_name, product_price, available_quantity = product
-        available_quantity = int(available_quantity)
+            return (
+                None,
+                None,
+                "A product in your order is unavailable."
+            )
+
+        product_name = product[0]
+        product_price = product[1]
+        available_quantity = int(product[2])
+
         if available_quantity < quantity:
-            return None, None, (
+
+            return (
+                None,
+                None,
                 f"Only {available_quantity} item(s) of {product_name} are available."
             )
 
-        price = Decimal(str(product_price)).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
+        price = Decimal(
+            str(product_price)
+        ).quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
         )
+
         total_amount += price * quantity
+
         valid_items[str(product_id)] = quantity
 
     if total_amount <= 0:
-        return None, None, "The order amount must be greater than zero."
+
+        return (
+            None,
+            None,
+            "The order amount must be greater than zero."
+        )
 
     return valid_items, total_amount, None
 
 
+# =========================================================
+# CHECKOUT
+# =========================================================
+
 @ecom.route("/checkout", methods=["GET", "POST"])
 def checkout():
+
     if "profile_name" not in session:
-        return redirect(url_for("user_login"))
-
-    if "address" not in session:
-        return redirect(url_for("address"))
-
-    if not RAZORPAY_KEY_ID or not RAZORPAY_KEY_SECRET or razorpay_client is None:
-        return (
-            "Razorpay TEST credentials are missing. Add RAZORPAY_KEY_ID "
-            "and RAZORPAY_KEY_SECRET to your .env file, then restart Flask.",
-            500,
+        return redirect(
+            url_for("user_login")
         )
 
-    valid_items, total_amount, error = _get_checkout_items()
+    if "address" not in session:
+        return redirect(
+            url_for("address")
+        )
+
+    if (
+        not RAZORPAY_KEY_ID
+        or not RAZORPAY_KEY_SECRET
+        or razorpay_client is None
+    ):
+
+        return (
+            "Razorpay credentials are missing. "
+            "Configure RAZORPAY_KEY_ID and "
+            "RAZORPAY_KEY_SECRET in your environment.",
+            500
+        )
+
+    valid_items, total_amount, error = (
+        _get_checkout_items()
+    )
+
     if error:
         return error, 400
 
     amount_paise = int(
-        (total_amount * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        (
+            total_amount * 100
+        ).quantize(
+            Decimal("1"),
+            rounding=ROUND_HALF_UP
+        )
     )
-    amount_display = f"{total_amount:.2f}"
-    receipt = "ecom_" + uuid.uuid4().hex[:20]
 
-    customer_address = session.get("address", {})
+    amount_display = f"{total_amount:.2f}"
+
+    receipt = (
+        "ecom_"
+        + uuid.uuid4().hex[:20]
+    )
+
+    customer_address = session.get(
+        "address",
+        {}
+    )
+
     customer_name = str(
-        customer_address.get("name") or session.get("profile_name", "Customer")
+        customer_address.get("name")
+        or session.get("profile_name", "Customer")
     ).strip()[:60]
-    customer_email = str(session.get("email", "")).strip()
-    customer_phone = str(customer_address.get("phone", "")).strip()
+
+    customer_email = str(
+        session.get("email", "")
+    ).strip()
+
+    customer_phone = str(
+        customer_address.get("phone", "")
+    ).strip()
 
     if not customer_email:
-        return "Customer email is missing. Please log in again.", 400
+        return (
+            "Customer email is missing. Please log in again.",
+            400
+        )
 
     try:
-        razorpay_order = razorpay_client.order.create(data={
-            "amount": amount_paise,
-            "currency": "INR",
-            "receipt": receipt,
-            "notes": {
-                "customer_email": customer_email,
-                "customer_name": customer_name,
-                "store": "Ecom.in",
-            },
-        })
-    except Exception:
-        logging.exception("Unable to create Razorpay test order")
-        return "Unable to start payment right now. Please try again.", 502
 
-    # Keep the expected order ID, items and amount on the server-side session.
+        razorpay_order = razorpay_client.order.create(
+            data={
+                "amount": amount_paise,
+                "currency": "INR",
+                "receipt": receipt,
+                "notes": {
+                    "customer_email": customer_email,
+                    "customer_name": customer_name,
+                    "store": "Ecom.in",
+                },
+            }
+        )
+
+    except Exception:
+
+        logging.exception(
+            "Unable to create Razorpay order"
+        )
+
+        return (
+            "Unable to start payment right now. Please try again.",
+            502
+        )
+
     session["items_to_purchase"] = valid_items
+
     session["razorpay_order_id"] = razorpay_order["id"]
+
     session["razorpay_expected_amount_paise"] = amount_paise
+
     session["razorpay_amount_display"] = amount_display
+
     session["checkout_is_buy_now"] = bool(
-        request.form.get("product_id") or request.args.get("product_id")
+        request.form.get("product_id")
+        or request.args.get("product_id")
     )
+
     session.modified = True
 
     return render_template(
@@ -1142,14 +1777,23 @@ def checkout():
     )
 
 
+# =========================================================
+# RAZORPAY PAYMENT PROCESSING
+# =========================================================
 
 def process_razorpay_payment(payment_data):
 
     if "profile_name" not in session:
-        return "Please log in again to complete your order.", 401
+        return (
+            "Please log in again to complete your order.",
+            401
+        )
 
     if razorpay_client is None:
-        return "Razorpay is not configured on the server.", 500
+        return (
+            "Razorpay is not configured on the server.",
+            500
+        )
 
     payment_id = str(
         payment_data.get("razorpay_payment_id", "")
@@ -1163,25 +1807,37 @@ def process_razorpay_payment(payment_data):
         payment_data.get("razorpay_signature", "")
     ).strip()
 
-    expected_order_id = session.get("razorpay_order_id")
+    expected_order_id = session.get(
+        "razorpay_order_id"
+    )
+
     expected_amount_paise = session.get(
         "razorpay_expected_amount_paise"
     )
 
-    if not all((
+    if not all([
         payment_id,
         posted_order_id,
         signature,
-        expected_order_id
-    )):
-        return "Payment verification details are incomplete.", 400
+        expected_order_id,
+        expected_amount_paise
+    ]):
 
-    # Verify the order ID against the server-side session.
+        return (
+            "Payment verification details are incomplete.",
+            400
+        )
+
     if posted_order_id != expected_order_id:
-        return "Razorpay order ID mismatch. Please retry checkout.", 400
 
-    # Verify Razorpay payment signature.
+        return (
+            "Razorpay order ID mismatch. Please retry checkout.",
+            400
+        )
+
+    # Verify Razorpay signature.
     try:
+
         razorpay_client.utility.verify_payment_signature({
             "razorpay_order_id": expected_order_id,
             "razorpay_payment_id": payment_id,
@@ -1189,27 +1845,50 @@ def process_razorpay_payment(payment_data):
         })
 
     except Exception:
-        logging.exception("Razorpay signature verification failed")
+
+        logging.exception(
+            "Razorpay signature verification failed"
+        )
 
         return (
-            "Payment signature verification failed. No order was placed.",
+            "Payment signature verification failed. "
+            "No order was placed.",
             400
         )
 
-    # Fetch payment details from Razorpay.
+    # Fetch and verify payment details.
     try:
-        payment = razorpay_client.payment.fetch(payment_id)
 
-        if str(payment.get("order_id")) != expected_order_id:
-            return "Payment is not linked to this checkout order.", 400
+        payment = razorpay_client.payment.fetch(
+            payment_id
+        )
 
-        if int(payment.get("amount", -1)) != int(
-            expected_amount_paise
-        ):
-            return "Payment amount mismatch. Please contact support.", 400
+        if str(
+            payment.get("order_id")
+        ) != expected_order_id:
 
-        if str(payment.get("currency", "")).upper() != "INR":
-            return "Payment currency mismatch.", 400
+            return (
+                "Payment is not linked to this checkout order.",
+                400
+            )
+
+        if int(
+            payment.get("amount", -1)
+        ) != int(expected_amount_paise):
+
+            return (
+                "Payment amount mismatch. Please contact support.",
+                400
+            )
+
+        if str(
+            payment.get("currency", "")
+        ).upper() != "INR":
+
+            return (
+                "Payment currency mismatch.",
+                400
+            )
 
         payment_status = str(
             payment.get("status", "")
@@ -1230,18 +1909,15 @@ def process_razorpay_payment(payment_data):
                 payment.get("status", "")
             ).lower()
 
-        if (
-            payment_status != "captured"
-            or not payment.get("captured", True)
-        ):
+        if payment_status != "captured":
+
             return (
-                "Payment has not been captured yet. No order was placed. "
-                "Please check your Razorpay test dashboard before retrying.",
+                "Payment has not been captured yet. "
+                "No order was placed. Please check your "
+                "Razorpay dashboard before retrying.",
                 400
             )
 
-        # Get the email associated with the completed Razorpay payment.
-        # This is the email entered/used in Razorpay Checkout.
         razorpay_customer_email = str(
             payment.get("email") or ""
         ).strip().lower()
@@ -1251,6 +1927,7 @@ def process_razorpay_payment(payment_data):
             or "@" not in razorpay_customer_email
             or "." not in razorpay_customer_email.split("@")[-1]
         ):
+
             logging.error(
                 "Razorpay payment %s has no valid customer email.",
                 payment_id
@@ -1264,8 +1941,9 @@ def process_razorpay_payment(payment_data):
             )
 
     except Exception:
+
         logging.exception(
-            "Unable to fetch/capture Razorpay payment"
+            "Unable to fetch or capture Razorpay payment"
         )
 
         return (
@@ -1274,31 +1952,32 @@ def process_razorpay_payment(payment_data):
             502
         )
 
-    # Prevent duplicate order creation.
-    cursor.execute(
-        "SELECT 1 FROM orders WHERE payment_id=? LIMIT 1",
-        (payment_id,)
+    # Read pending order information before changing the session.
+    items = session.get(
+        "items_to_purchase",
+        {}
     )
 
-    if cursor.fetchone():
-        _clear_pending_payment_session()
-        return redirect(url_for("orders"))
-
-    # Get order information from the server-side session.
-    items = session.get("items_to_purchase", {})
     address_details = session.get("address")
+
     profile_name = session.get("profile_name")
 
-    # IMPORTANT:
-    # Use the email returned by Razorpay instead of the login email.
+    username = session.get("username")
+
     user_email = razorpay_customer_email
+
+    is_buy_now = bool(
+        session.get("checkout_is_buy_now")
+    )
 
     if (
         not items
         or not address_details
         or not profile_name
+        or not username
         or not user_email
     ):
+
         return (
             "Order details are missing. Please contact support "
             "with payment ID: " + payment_id,
@@ -1306,96 +1985,112 @@ def process_razorpay_payment(payment_data):
         )
 
     final_order_id = None
+
     email_items = []
+
     total_amount = 0.0
 
+    # Save order, update stock and clear cart in one transaction.
     try:
-        connect_db.execute("BEGIN IMMEDIATE")
 
-        # Re-check stock inside the database transaction.
+        connect_db.execute(
+            "BEGIN IMMEDIATE"
+        )
+
+        # Prevent duplicate order creation.
+        cursor.execute("""
+            SELECT 1
+            FROM orders
+            WHERE payment_id=?
+            LIMIT 1
+        """, (payment_id,))
+
+        if cursor.fetchone():
+
+            connect_db.commit()
+
+            _clear_pending_payment_session()
+
+            return redirect(
+                url_for("orders")
+            )
+
         products_to_order = []
 
+        # Re-check stock inside the transaction.
         for product_id, quantity in items.items():
 
             quantity = int(quantity)
 
-            cursor.execute(
-                """
-                SELECT product, price, quantity
+            cursor.execute("""
+                SELECT
+                    product,
+                    price,
+                    quantity
                 FROM products
                 WHERE product_id=?
-                """,
-                (product_id,)
-            )
+            """, (product_id,))
 
             product = cursor.fetchone()
 
             if product is None:
+
                 raise ValueError(
                     "A product in this order is no longer available."
                 )
 
             product_name = product[0]
+
             product_price = float(product[1])
+
             available_quantity = int(product[2])
 
-            if quantity <= 0 or available_quantity < quantity:
+            if (
+                quantity <= 0
+                or available_quantity < quantity
+            ):
+
                 raise ValueError(
                     f"Insufficient stock for {product_name}."
                 )
 
             products_to_order.append({
+
                 "product_id": product_id,
+
                 "name": product_name,
+
                 "price": product_price,
+
                 "quantity": quantity
+
             })
 
-        # Check again for duplicate payment.
-        cursor.execute(
-            """
-            SELECT 1
-            FROM orders
-            WHERE payment_id=?
-            LIMIT 1
-            """,
-            (payment_id,)
-        )
-
-        if cursor.fetchone():
-
-            connect_db.commit()
-            _clear_pending_payment_session()
-
-            return redirect(url_for("orders"))
-
-        # Save each product as an order and reduce stock.
+        # Create order records and reduce stock.
         for item in products_to_order:
 
-            cursor.execute(
-                """
+            cursor.execute("""
                 UPDATE products
                 SET quantity = quantity - ?
                 WHERE product_id=?
                 AND quantity >= ?
-                """,
-                (
-                    item["quantity"],
-                    item["product_id"],
-                    item["quantity"]
-                )
-            )
+            """, (
+                item["quantity"],
+                item["product_id"],
+                item["quantity"]
+            ))
 
             if cursor.rowcount != 1:
+
                 raise ValueError(
                     f"Stock update failed for {item['name']}."
                 )
 
             order_id = generate_order_id()
+
             final_order_id = order_id
 
-            cursor.execute(
-                """
+            cursor.execute("""
                 INSERT INTO orders
                 (
                     order_id,
@@ -1410,20 +2105,18 @@ def process_razorpay_payment(payment_data):
                     status
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    order_id,
-                    profile_name,
-                    item["product_id"],
-                    item["price"],
-                    user_email,
-                    item["name"],
-                    item["quantity"],
-                    str(address_details),
-                    payment_id,
-                    "Placed"
-                )
-            )
+            """, (
+                order_id,
+                profile_name,
+                item["product_id"],
+                item["price"],
+                user_email,
+                item["name"],
+                item["quantity"],
+                str(address_details),
+                payment_id,
+                "Placed"
+            ))
 
             item_total = (
                 item["price"] * item["quantity"]
@@ -1432,11 +2125,31 @@ def process_razorpay_payment(payment_data):
             total_amount += item_total
 
             email_items.append({
+
                 "name": item["name"],
+
                 "qty": item["quantity"],
+
                 "price": item["price"],
+
                 "total": item_total
+
             })
+
+        # Remove purchased cart products only for normal cart checkout.
+        # Buy Now must preserve the existing cart.
+        if not is_buy_now:
+
+            for product_id in items:
+
+                cursor.execute("""
+                    DELETE FROM cart_items
+                    WHERE username=?
+                    AND product_id=?
+                """, (
+                    username,
+                    product_id
+                ))
 
         connect_db.commit()
 
@@ -1456,10 +2169,11 @@ def process_razorpay_payment(payment_data):
             500
         )
 
-    # Send confirmation to the email returned by Razorpay.
-    
-    # Send confirmation to the updated Razorpay email.
+    # Payment and order are complete.
+    # Send confirmation email without undoing the order if email fails.
+
     if user_email and final_order_id:
+
         email_sent = send_order_email(
             user_email,
             final_order_id,
@@ -1469,154 +2183,230 @@ def process_razorpay_payment(payment_data):
         )
 
         if email_sent:
-            logging.info("Confirmation email sent successfully.")
+
+            logging.info(
+                "Confirmation email sent successfully."
+            )
+
         else:
+
             logging.error(
                 "Confirmation email failed for order %s",
                 final_order_id
             )
 
-
-            logging.info(
-                "Order confirmation email sent to %s",
-                user_email
-            )
-
-        '''except Exception:
-            logging.exception(
-                "Order confirmation email could not be sent to %s",
-                user_email
-            )'''
-
-    # Clear cart and temporary checkout details.
-    session.pop("cart", None)
     session.pop("address", None)
 
     _clear_pending_payment_session()
 
     return render_template(
-    "order_success.html",
-    order_no=final_order_id,
-    customer_email=user_email
-)
+        "order_success.html",
+        order_no=final_order_id,
+        customer_email=user_email
+    )
 
+
+# =========================================================
+# RAZORPAY VERIFICATION ROUTE
+# =========================================================
 
 @ecom.route("/razorpay/verify", methods=["POST"])
 def razorpay_verify():
-    return process_razorpay_payment(request.form)
 
+    return process_razorpay_payment(
+        request.form
+    )
+
+
+# =========================================================
+# PAYMENT FAILED
+# =========================================================
 
 @ecom.route("/payment_failed", methods=["GET"])
 def payment_failed():
-    return render_template("payment_failed.html") if os.path.exists(
-        os.path.join(ecom.template_folder or "templates", "payment_failed.html")
-    ) else (
+
+    if os.path.exists(
+        os.path.join(
+            ecom.template_folder or "templates",
+            "payment_failed.html"
+        )
+    ):
+
+        return render_template(
+            "payment_failed.html"
+        )
+
+    return (
         "<h2>Payment was not completed</h2>"
         "<p>No order has been placed. You can try checkout again.</p>"
         '<a href="/checkout">Try Again</a>'
     )
 
 
+# =========================================================
+# CANCEL ORDER
+# =========================================================
+
 @ecom.route("/cancel_order/<order_id>")
 def cancel_order(order_id):
 
     if "profile_name" not in session:
-        return redirect(url_for("user_login"))
+        return redirect(
+            url_for("user_login")
+        )
 
-    cursor.execute("""
-        SELECT
-            product_id,
-            quantity,
-            status
-        FROM orders
-        WHERE order_id=?
-        AND profile_name=?
-    """,
-    (
-        order_id,
-        session["profile_name"]
-    ))
+    try:
 
-    order = cursor.fetchone()
+        connect_db.execute(
+            "BEGIN IMMEDIATE"
+        )
 
-    if order is None:
-        flash("Order not found.", "danger")
-        return redirect(url_for("orders"))
+        # Fetch every product belonging to this order.
+        cursor.execute("""
+            SELECT
+                product_id,
+                quantity,
+                status
+            FROM orders
+            WHERE order_id=?
+            AND profile_name=?
+        """, (
+            order_id,
+            session["profile_name"]
+        ))
 
-    product_id = order[0]
-    qty = order[1]
-    status = order[2]
+        order_items = cursor.fetchall()
 
-    if status != "Placed":
-        flash("Only placed orders can be cancelled.", "warning")
-        return redirect(url_for("orders"))
+        if not order_items:
 
-    cursor.execute("""
-        UPDATE orders
-        SET status='Cancelled'
-        WHERE order_id=?
-    """,
-    (order_id,)
+            connect_db.rollback()
+
+            flash(
+                "Order not found.",
+                "danger"
+            )
+
+            return redirect(
+                url_for("orders")
+            )
+
+        # All rows must still be placed.
+        if any(
+            item[2] != "Placed"
+            for item in order_items
+        ):
+
+            connect_db.rollback()
+
+            flash(
+                "Only placed orders can be cancelled.",
+                "warning"
+            )
+
+            return redirect(
+                url_for("orders")
+            )
+
+        # Restore stock for every product in this order.
+        for item in order_items:
+
+            product_id = item[0]
+
+            quantity = int(item[1])
+
+            cursor.execute("""
+                UPDATE products
+                SET quantity = quantity + ?
+                WHERE product_id=?
+            """, (
+                quantity,
+                product_id
+            ))
+
+        # Update all order rows together.
+        cursor.execute("""
+            UPDATE orders
+            SET status='Cancelled'
+            WHERE order_id=?
+            AND profile_name=?
+            AND status='Placed'
+        """, (
+            order_id,
+            session["profile_name"]
+        ))
+
+        connect_db.commit()
+
+    except Exception:
+
+        connect_db.rollback()
+
+        logging.exception(
+            "Order cancellation failed for %s",
+            order_id
+        )
+
+        flash(
+            "Unable to cancel the order right now.",
+            "danger"
+        )
+
+        return redirect(
+            url_for("orders")
+        )
+
+    flash(
+        "Order cancelled successfully.",
+        "success"
     )
 
-    cursor.execute("""
-        UPDATE products
-        SET quantity = quantity + ?
-        WHERE product_id=?
-    """,
-    (
-        qty,
-        product_id
-    ))
+    return redirect(
+        url_for("orders")
+    )
 
-    connect_db.commit()
 
-    flash("Order cancelled successfully.", "success")
+# =========================================================
+# ADDRESS
+# =========================================================
 
-    return redirect(url_for("orders"))
-@ecom.route("/remove_from_cart/<product_id>")
-def remove_from_cart(product_id):
-
-    # User Login Check
-    if "profile_name" not in session:
-        return redirect(url_for("user_login"))
-
-    cart = session.get("cart", {})
-
-    # Remove Product if Exists
-    if product_id in cart:
-        del cart[product_id]
-
-        session["cart"] = cart
-        session.modified = True
-
-    return redirect(url_for("view_cart"))
-@ecom.route("/empty_cart")
-def empty_cart():
-
-    # User Login Check
-    if "profile_name" not in session:
-        return redirect(url_for("user_login"))
-
-    session.pop("cart", None)
-
-    return redirect(url_for("view_cart"))
 @ecom.route("/address", methods=["GET", "POST"])
 def address():
 
     if "profile_name" not in session:
-        return redirect(url_for("user_login"))
+        return redirect(
+            url_for("user_login")
+        )
 
     if request.method == "POST":
 
-        name = request.form.get("name", "").strip()
-        phone = request.form.get("phone", "").strip()
-        address = request.form.get("address", "").strip()
-        city = request.form.get("city", "").strip()
-        pincode = request.form.get("pincode", "").strip()
+        name = request.form.get(
+            "name", ""
+        ).strip()
 
-        # Basic Validation
-        if not all([name, phone, address, city, pincode]):
+        phone = request.form.get(
+            "phone", ""
+        ).strip()
+
+        address_text = request.form.get(
+            "address", ""
+        ).strip()
+
+        city = request.form.get(
+            "city", ""
+        ).strip()
+
+        pincode = request.form.get(
+            "pincode", ""
+        ).strip()
+
+        if not all([
+            name,
+            phone,
+            address_text,
+            city,
+            pincode
+        ]):
+
             return render_template(
                 "address.html",
                 msg="Please fill all fields."
@@ -1628,7 +2418,7 @@ def address():
 
             "phone": phone,
 
-            "address": address,
+            "address": address_text,
 
             "city": city,
 
@@ -1636,9 +2426,12 @@ def address():
 
         }
 
-        product_id = request.form.get("product_id")
+        product_id = request.form.get(
+            "product_id"
+        )
 
         if product_id:
+
             return redirect(
                 url_for(
                     "checkout",
@@ -1646,13 +2439,20 @@ def address():
                 )
             )
 
-        return redirect(url_for("checkout"))
+        return redirect(
+            url_for("checkout")
+        )
 
     return render_template("address.html")
+
+
+# =========================================================
+# PRODUCT PAGE
+# =========================================================
+
 @ecom.route("/product/<product_id>")
 def product_page(product_id):
 
-    # Get Product
     cursor.execute("""
         SELECT
             sl_no,
@@ -1669,7 +2469,6 @@ def product_page(product_id):
 
     row = cursor.fetchone()
 
-    # Product Not Found
     if row is None:
         return render_template("404.html"), 404
 
@@ -1693,7 +2492,6 @@ def product_page(product_id):
 
     }
 
-    # Product Images
     image_folder = os.path.join(
         "static",
         "images",
@@ -1704,63 +2502,92 @@ def product_page(product_id):
 
     if os.path.exists(image_folder):
 
-        images = sorted([
-            f"images/{product_id}/{file}"
-            for file in os.listdir(image_folder)
+        image_files = sorted([
+            f for f in os.listdir(image_folder)
+            if f.lower().endswith(
+                (".jpg", ".jpeg", ".png", ".webp")
+            )
         ])
 
-    # Default Image
+        images = [
+            f"images/{product_id}/{file}"
+            for file in image_files
+        ]
+
     if not images:
         images.append("images/default.png")
 
     return render_template(
-
         "product_page.html",
-
         product=product,
-
         images=images
-
     )
+
+
+# =========================================================
+# ORDER HISTORY
+# =========================================================
+
 @ecom.route("/orders")
 def orders():
 
-    # User Login Check
     if "profile_name" not in session:
-        return redirect(url_for("user_login"))
-    cursor.execute("""
-    SELECT
-        order_id,
-        product_name,
-        quantity,
-        price,
-        payment_id,
-        status
-    FROM orders
-    WHERE profile_name=?
-    AND status != 'Cancelled'
-    ORDER BY rowid DESC
-    """,
-    (session["profile_name"],))
+        return redirect(
+            url_for("user_login")
+        )
 
-    orders = cursor.fetchall()
+    cursor.execute("""
+        SELECT
+            order_id,
+            product_name,
+            quantity,
+            price,
+            payment_id,
+            status
+        FROM orders
+        WHERE profile_name=?
+        ORDER BY rowid DESC
+    """, (
+        session["profile_name"],
+    ))
+
+    user_orders = cursor.fetchall()
 
     return render_template(
         "orders.html",
-        orders=orders,
+        orders=user_orders,
         name=session["profile_name"]
     )
-from flask_mail import Message
 
 
+# =========================================================
+# ORDER CONFIRMATION EMAIL
+# =========================================================
 
-def send_order_email(user_email, order_id, customer_name, items, total_amount):
+def send_order_email(
+    user_email,
+    order_id,
+    customer_name,
+    items,
+    total_amount
+):
+
     try:
-        recipient_email = str(user_email or "").strip().lower()
-        sender_email = ecom.config.get("MAIL_DEFAULT_SENDER")
+
+        recipient_email = str(
+            user_email or ""
+        ).strip().lower()
+
+        sender_email = ecom.config.get(
+            "MAIL_DEFAULT_SENDER"
+        )
 
         if not recipient_email or not sender_email:
-            logging.error("Email recipient or sender is missing.")
+
+            logging.error(
+                "Email recipient or sender is missing."
+            )
+
             return False
 
         msg = Message(
@@ -1775,7 +2602,21 @@ Hello {customer_name},
 Your order has been placed successfully.
 
 Order ID: {order_id}
-Total Amount: ₹{total_amount}
+
+Order Details:
+"""
+
+        for item in items:
+
+            msg.body += (
+                f"\n{item['name']} - "
+                f"Quantity: {item['qty']} - "
+                f"Price: ₹{item['total']:.2f}"
+            )
+
+        msg.body += f"""
+
+Total Amount: ₹{total_amount:.2f}
 
 Thank you for shopping with Ecom.in!
 """
@@ -1790,10 +2631,20 @@ Thank you for shopping with Ecom.in!
         return True
 
     except Exception:
-        logging.exception("Order confirmation email failed.")
+
+        logging.exception(
+            "Order confirmation email failed."
+        )
+
         return False
 
 
+# =========================================================
+# APPLICATION START
+# =========================================================
+
 if __name__ == "__main__":
-    
-    ecom.run(debug=True)
+
+    ecom.run(
+        debug=os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    )

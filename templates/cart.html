@@ -1,3 +1,4 @@
+
 {% extends "user_base.html" %}
 
 {% block title %}Shopping Cart | Ecom.in{% endblock %}
@@ -5,9 +6,6 @@
 {% block content %}
 
 <style>
-
-    /* Main Cart Layout */
-
     .cart-page {
         display: grid;
         grid-template-columns: 2fr 1fr;
@@ -18,59 +16,51 @@
         padding: 15px;
     }
 
-    .cart-section {
+    .cart-section,
+    .summary-section {
         background: #17263a;
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255,255,255,.12);
         border-radius: 10px;
         padding: 25px;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.20);
+        box-shadow: 0 12px 30px rgba(0,0,0,.20);
     }
 
     .summary-section {
         position: sticky;
         top: 100px;
-        background: #17263a;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 10px;
-        padding: 25px;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.20);
     }
 
-    /* Headings */
-
     .page-title {
-        color: #ffffff;
+        color: white;
         font-size: 27px;
         font-weight: 700;
         margin-bottom: 25px;
         padding-bottom: 15px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        border-bottom: 1px solid rgba(255,255,255,.12);
     }
 
     .summary-title {
-        color: #ffffff;
+        color: white;
         font-size: 22px;
         font-weight: 700;
         margin-bottom: 22px;
     }
-
-    /* Cart Product */
 
     .cart-item {
         display: flex;
         align-items: center;
         gap: 20px;
         background: #203148;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255,255,255,.08);
         border-radius: 8px;
         padding: 18px;
         margin-bottom: 17px;
-        transition: 0.3s;
+        transition: .3s;
     }
 
     .cart-item:hover {
-        border-color: rgba(214, 173, 101, 0.40);
-        transform: translateY(-3px);
+        border-color: rgba(214,173,101,.4);
+        transform: translateY(-2px);
     }
 
     .product-image {
@@ -89,7 +79,7 @@
     }
 
     .product-name {
-        color: #ffffff;
+        color: white;
         font-size: 19px;
         font-weight: 600;
         margin-bottom: 9px;
@@ -116,8 +106,8 @@
     }
 
     .quantity-btn {
-        width: 34px;
-        height: 34px;
+        width: 36px;
+        height: 36px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -125,31 +115,33 @@
         text-decoration: none;
         font-size: 20px;
         font-weight: 700;
-        transition: 0.2s;
+        transition: .2s;
     }
 
     .decrease-btn {
         background: #a83c3c;
-        color: #ffffff;
+        color: white;
     }
 
     .decrease-btn:hover {
         background: #d64c4c;
+        color: white;
     }
 
     .increase-btn {
         background: #267b55;
-        color: #ffffff;
+        color: white;
     }
 
     .increase-btn:hover {
         background: #319b6a;
+        color: white;
     }
 
     .quantity-value {
         font-size: 17px;
         font-weight: 700;
-        color: #ffffff;
+        color: white;
         min-width: 25px;
         text-align: center;
     }
@@ -164,7 +156,18 @@
         color: #e4c17f;
     }
 
-    /* Order Summary */
+    .remove-link {
+        display: inline-block;
+        margin-top: 12px;
+        color: #ff9994;
+        font-size: 13px;
+        text-decoration: none;
+    }
+
+    .remove-link:hover {
+        color: #ff5555;
+        text-decoration: underline;
+    }
 
     .summary-row {
         display: flex;
@@ -176,9 +179,9 @@
     }
 
     .total-row {
-        border-top: 1px solid rgba(255, 255, 255, 0.15);
+        border-top: 1px solid rgba(255,255,255,.15);
         padding-top: 20px;
-        color: #ffffff;
+        color: white;
         font-size: 19px;
         font-weight: 700;
     }
@@ -186,8 +189,6 @@
     .total-row span:last-child {
         color: #e4c17f;
     }
-
-    /* Summary Buttons */
 
     .summary-buttons {
         margin-top: 25px;
@@ -203,7 +204,7 @@
         font-weight: 700;
         cursor: pointer;
         margin-bottom: 13px;
-        transition: 0.3s;
+        transition: .3s;
         text-decoration: none;
         display: block;
         text-align: center;
@@ -221,36 +222,35 @@
 
     .shop-btn {
         background: #263951;
-        color: #ffffff;
-        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: white;
+        border: 1px solid rgba(255,255,255,.15);
     }
 
     .shop-btn:hover {
         background: #344a65;
+        color: white;
     }
 
     .empty-btn {
-        background: rgba(190, 55, 55, 0.12);
+        background: rgba(190,55,55,.12);
         color: #ff9994;
-        border: 1px solid rgba(220, 70, 70, 0.30);
+        border: 1px solid rgba(220,70,70,.3);
     }
 
     .empty-btn:hover {
         background: #a83c3c;
-        color: #ffffff;
+        color: white;
     }
-
-    /* Empty Cart */
 
     .empty-cart {
         max-width: 750px;
         margin: 45px auto;
         padding: 65px 25px;
         background: #17263a;
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255,255,255,.12);
         border-radius: 10px;
         text-align: center;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.20);
+        box-shadow: 0 12px 30px rgba(0,0,0,.2);
     }
 
     .empty-icon {
@@ -259,7 +259,7 @@
     }
 
     .empty-cart h2 {
-        color: #ffffff;
+        color: white;
         font-size: 25px;
         margin-bottom: 12px;
     }
@@ -275,10 +275,28 @@
         margin: auto;
     }
 
-    /* Responsive Design */
+    /* Flash messages */
+
+    .cart-message {
+        max-width: 1450px;
+        margin: 15px auto;
+        padding: 12px 18px;
+        border-radius: 7px;
+        font-size: 14px;
+    }
+
+    .cart-message.success {
+        background: #164b36;
+        color: #b7f5d4;
+    }
+
+    .cart-message.warning,
+    .cart-message.danger {
+        background: #642e2e;
+        color: #ffd0d0;
+    }
 
     @media (max-width: 950px) {
-
         .cart-page {
             grid-template-columns: 1fr;
         }
@@ -286,19 +304,18 @@
         .summary-section {
             position: static;
         }
-
     }
 
     @media (max-width: 600px) {
-
         .cart-page {
             padding: 10px;
             margin: 15px auto;
+            gap: 15px;
         }
 
         .cart-section,
         .summary-section {
-            padding: 18px;
+            padding: 16px;
         }
 
         .page-title {
@@ -308,20 +325,21 @@
         .cart-item {
             flex-direction: column;
             text-align: center;
-            padding: 18px;
+            padding: 16px;
+            gap: 12px;
         }
 
         .product-image {
-            width: 180px;
-            height: 180px;
-        }
-
-        .quantity-controls {
-            justify-content: center;
+            width: 160px;
+            height: 160px;
         }
 
         .product-details {
             width: 100%;
+        }
+
+        .quantity-controls {
+            justify-content: center;
         }
 
         .empty-cart {
@@ -329,16 +347,29 @@
             padding: 45px 20px;
         }
 
+        .cart-message {
+            margin: 10px;
+        }
     }
-
 </style>
 
+<!-- Flash Messages -->
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="cart-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
 
 {% if cart_items %}
 
 <div class="cart-page">
 
-    <!-- Shopping Cart Section -->
+    <!-- Shopping Cart -->
 
     <div class="cart-section">
 
@@ -354,6 +385,7 @@
                 class="product-image"
                 src="{{ url_for('static', filename=item.image) }}"
                 alt="{{ item.name }}"
+                loading="lazy"
             >
 
             <div class="product-details">
@@ -363,10 +395,8 @@
                 </div>
 
                 <div class="product-price">
-                    ₹{{ item.price }}
+                    ₹{{ "%.2f"|format(item.price|float) }}
                 </div>
-
-                <!-- Quantity Controls -->
 
                 <div class="product-qty">
 
@@ -377,9 +407,8 @@
                         <a
                             href="{{ url_for('decrease_quantity', product_id=item.id) }}"
                             class="quantity-btn decrease-btn"
-                        >
-                            −
-                        </a>
+                            aria-label="Decrease quantity"
+                        >−</a>
 
                         <span class="quantity-value">
                             {{ item.quantity }}
@@ -388,20 +417,27 @@
                         <a
                             href="{{ url_for('increase_quantity', product_id=item.id) }}"
                             class="quantity-btn increase-btn"
-                        >
-                            +
-                        </a>
+                            aria-label="Increase quantity"
+                        >+</a>
 
                     </div>
 
                 </div>
 
-                <!-- Item Total -->
-
                 <div class="item-total">
                     Item Total:
-                    <strong>₹{{ item.total }}</strong>
+                    <strong>
+                        ₹{{ "%.2f"|format(item.total|float) }}
+                    </strong>
                 </div>
+
+                <a
+                    href="{{ url_for('remove_from_cart', product_id=item.id) }}"
+                    class="remove-link"
+                    onclick="return confirm('Remove this product from your cart?');"
+                >
+                    Remove item
+                </a>
 
             </div>
 
@@ -410,7 +446,6 @@
         {% endfor %}
 
     </div>
-
 
     <!-- Order Summary -->
 
@@ -421,23 +456,19 @@
         </h2>
 
         <div class="summary-row">
-
-            <span>Items</span>
-
+            <span>Products</span>
             <span>{{ cart_items|length }}</span>
+        </div>
 
+        <div class="summary-row">
+            <span>Total Quantity</span>
+            <span>{{ cart_items|sum(attribute='quantity') }}</span>
         </div>
 
         <div class="summary-row total-row">
-
             <span>Total</span>
-
-            <span>₹{{ total_price }}</span>
-
+            <span>₹{{ "%.2f"|format(total_price|float) }}</span>
         </div>
-
-
-        <!-- Cart Actions -->
 
         <div class="summary-buttons">
 
@@ -445,16 +476,10 @@
                 action="{{ url_for('address') }}"
                 method="GET"
             >
-
-                <button
-                    type="submit"
-                    class="checkout-btn"
-                >
+                <button type="submit" class="checkout-btn">
                     Proceed to Checkout →
                 </button>
-
             </form>
-
 
             <a
                 href="{{ url_for('user_dashboard') }}"
@@ -463,10 +488,10 @@
                 ← Continue Shopping
             </a>
 
-
             <a
                 href="{{ url_for('empty_cart') }}"
                 class="empty-btn"
+                onclick="return confirm('Are you sure you want to empty your cart?');"
             >
                 Empty Cart
             </a>
@@ -477,20 +502,15 @@
 
 </div>
 
-
 {% else %}
 
-<!-- Empty Cart Message -->
+<!-- Empty Cart -->
 
 <div class="empty-cart">
 
-    <div class="empty-icon">
-        🛒
-    </div>
+    <div class="empty-icon">🛒</div>
 
-    <h2>
-        Your Cart is Empty
-    </h2>
+    <h2>Your Cart is Empty</h2>
 
     <p>
         Looks like you haven't added any products yet.
